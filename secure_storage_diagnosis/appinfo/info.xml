@@ -1,14 +1,14 @@
 <?xml version="1.0"?>
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
-    <id>share_diagnosis</id>
-    <namespace>ShareDiagnosis</namespace>
-    <name>Share Diagnosis</name>
+    <id>secure_storage_diagnosis</id>
+    <namespace>SecureStorageDiagnosis</namespace>
+    <name>Secure Storage Diagnosis</name>
     <summary>Checks Storage Share facts from inside the instance</summary>
     <description>Admin diagnosis app for Hetzner Storage Share checks. After install it reports outbound HTTPS on port 443, End-to-End Encryption app status and folder locations, primary storage type as far as public APIs can show it, outbound filtering and outbound-address stability as far as a request from the share can show them, and whether a replace keeps the Nextcloud file id. This is not the storage app. It uses public Nextcloud APIs only and targets Nextcloud 34.0.6 and PHP 8.5.13.</description>
     <version>0.1.0</version>
     <licence>AGPL-3.0-or-later</licence>
-    <author>Nextcloud Storage project</author>
+    <author>Secure Storage project</author>
     <category>tools</category>
     <category>monitoring</category>
     <bugs>https://github.com/rbe/nextcloud-storage/issues</bugs>
@@ -18,10 +18,10 @@
         <nextcloud min-version="34" max-version="34"/>
     </dependencies>
     <commands>
-        <command>OCA\ShareDiagnosis\Command\RunDiagnosisCommand</command>
+        <command>OCA\SecureStorageDiagnosis\Command\RunDiagnosisCommand</command>
     </commands>
     <settings>
-        <admin>OCA\ShareDiagnosis\Settings\Admin</admin>
-        <admin-section>OCA\ShareDiagnosis\Sections\AdminSection</admin-section>
+        <admin>OCA\SecureStorageDiagnosis\Settings\Admin</admin>
+        <admin-section>OCA\SecureStorageDiagnosis\Sections\AdminSection</admin-section>
     </settings>
 </info>

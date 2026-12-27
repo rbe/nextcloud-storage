@@ -1,8 +1,8 @@
 (function () {
-    const button = document.getElementById('share-diagnosis-run');
-    const input = document.getElementById('share-diagnosis-scanner');
-    const status = document.getElementById('share-diagnosis-status');
-    const report = document.getElementById('share-diagnosis-report');
+    const button = document.getElementById('secure-storage-diagnosis-run');
+    const input = document.getElementById('secure-storage-diagnosis-scanner');
+    const status = document.getElementById('secure-storage-diagnosis-status');
+    const report = document.getElementById('secure-storage-diagnosis-report');
     if (!button || !input || !status || !report) {
         return;
     }
@@ -15,7 +15,7 @@
         report.textContent = '';
 
         try {
-            const response = await fetch(OC.generateUrl('/apps/share_diagnosis/run'), {
+            const response = await fetch(OC.generateUrl('/apps/secure_storage_diagnosis/run'), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

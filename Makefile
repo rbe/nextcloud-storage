@@ -1,4 +1,4 @@
-APP_ID := share_diagnosis
+APP_ID := secure_storage_diagnosis
 APP_SRC := $(APP_ID)
 BUILD_DIR := build
 VERSION := $(shell sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' $(APP_SRC)/appinfo/info.xml)
@@ -38,9 +38,9 @@ include .claude/skills/r-shell/shell.mk
 
 .PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable
 
-dist: build ## Build the installable Share Diagnosis archive
+dist: build ## Build the installable Secure Storage Diagnosis archive
 
-clean: ## Remove the Share Diagnosis archive and its staging folder
+clean: ## Remove the Secure Storage Diagnosis archive and its staging folder
 	rm -rf "$(BUILD_DIR)/$(APP_ID)" "$(ARCHIVE)"
 
 image: ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
@@ -118,7 +118,7 @@ pod-status: ## Host: Check that the local Nextcloud pod answers on the pinned ve
 	cat /tmp/nextcloud-local-status.json; \
 	echo
 
-diagnosis-install: dist pod-status ## Install and enable Share Diagnosis on the local pod
+diagnosis-install: dist pod-status ## Install and enable Secure Storage Diagnosis on the local pod
 	podman cp $(ARCHIVE) $(CONTAINER_NAME):/tmp/$(APP_ID)-$(VERSION).tar.gz
 	podman exec $(CONTAINER_NAME) rm -rf /var/www/html/custom_apps/$(APP_ID)
 	podman exec $(CONTAINER_NAME) tar -C /var/www/html/custom_apps -xzf /tmp/$(APP_ID)-$(VERSION).tar.gz
@@ -126,7 +126,7 @@ diagnosis-install: dist pod-status ## Install and enable Share Diagnosis on the 
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
 
-diagnosis-enable: pod-status ## Enable an already copied Share Diagnosis app on the local pod
+diagnosis-enable: pod-status ## Enable an already copied Secure Storage Diagnosis app on the local pod
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
 

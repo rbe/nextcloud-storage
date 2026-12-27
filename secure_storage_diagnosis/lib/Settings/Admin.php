@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Settings;
+namespace OCA\SecureStorageDiagnosis\Settings;
 
-use OCA\ShareDiagnosis\AppInfo\Application;
+use OCA\SecureStorageDiagnosis\AppInfo\Application;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\Settings\ISettings;
 use OCP\Util;
@@ -17,7 +17,7 @@ class Admin implements ISettings {
     }
 
     public function getSection(): string {
-        return 'share_diagnosis';
+        return 'secure_storage_diagnosis';
     }
 
     public function getPriority(): int {

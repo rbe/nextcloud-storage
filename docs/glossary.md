@@ -5,12 +5,12 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | Term | Meaning | Path |
 | --- | --- | --- |
 | App Store | The public Nextcloud app listing used after publication. | none |
-| Share Diagnosis | The diagnosis app in this repository. | share_diagnosis |
+| Secure Storage Diagnosis | The diagnosis app in this repository. | secure_storage_diagnosis |
 | Storage Share | The user’s Hetzner Nextcloud share that later installs the published app. | none |
 | app object id | The app-assigned id of a managed object, stable across rename and move. | none |
 | change feed | The app protocol listing of object changes from a stored cursor. | none |
 | content signature | The client Ed25519 signature over content hash, app object id, and revision. | none |
-| diagnosis app | The separate admin app that checks Storage Share facts from inside an instance. | share_diagnosis |
+| diagnosis app | The separate admin app that checks Storage Share facts from inside an instance. | secure_storage_diagnosis |
 | envelope | The versioned seekable client-encryption format of an encrypted file. | none |
 | home storage | The owning user’s own Nextcloud files, the only hook scope. | none |
 | local pod | The Podman Nextcloud used for local development, pinned to 34.0.6 and PHP 8.5.13. | podman/Containerfile |

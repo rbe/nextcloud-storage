@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Service;
+namespace OCA\SecureStorageDiagnosis\Service;
 
 use OCP\Http\Client\IClientService;
 use OCP\IConfig;
@@ -157,7 +157,7 @@ class OutboundProbe {
                     'protocols' => str_starts_with($url, 'https://') ? ['https'] : ['http', 'https'],
                 ],
                 'headers' => [
-                    'User-Agent' => 'share_diagnosis/0.1.0',
+                    'User-Agent' => 'secure_storage_diagnosis/0.1.0',
                     'Accept' => '*/*',
                 ],
             ]);

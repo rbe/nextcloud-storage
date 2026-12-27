@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Service;
+namespace OCA\SecureStorageDiagnosis\Service;
 
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
@@ -10,7 +10,7 @@ use OCP\Files\NotFoundException;
 use OCP\IUserManager;
 
 class FileIdProbe {
-    private const FOLDER_NAME = 'ShareDiagnosisProbe';
+    private const FOLDER_NAME = 'SecureStorageDiagnosisProbe';
     private const FILE_NAME = 'replace-probe.txt';
 
     public function __construct(
@@ -49,13 +49,13 @@ class FileIdProbe {
                 $existing->delete();
             }
             $folder = $userFolder->newFolder(self::FOLDER_NAME);
-            $file = $folder->newFile(self::FILE_NAME, 'share-diagnosis-original');
+            $file = $folder->newFile(self::FILE_NAME, 'secure-storage-diagnosis-original');
             if (!$file instanceof File) {
                 throw new \RuntimeException('Probe path is not a file.');
             }
 
             $idAfterCreate = $file->getId();
-            $file->putContent('share-diagnosis-replaced');
+            $file->putContent('secure-storage-diagnosis-replaced');
             $reloaded = $folder->get(self::FILE_NAME);
             if (!$reloaded instanceof File) {
                 throw new \RuntimeException('Replaced path is not a file.');
@@ -72,7 +72,7 @@ class FileIdProbe {
                 'file_id_after_create' => $idAfterCreate,
                 'file_id_after_replace' => $idAfterReplace,
                 'replace_kept_file_id' => $kept,
-                'content_updated' => $contentAfterReplace === 'share-diagnosis-replaced',
+                'content_updated' => $contentAfterReplace === 'secure-storage-diagnosis-replaced',
                 'note' => 'This replace uses the public Files API putContent on the probed user home. It records whether that replace kept the Nextcloud file id on this instance.',
             ];
         } catch (\Throwable $e) {

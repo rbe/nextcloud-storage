@@ -50,15 +50,53 @@
 }
 
 .secure-storage-diagnosis-status-met {
-    color: var(--color-success, #2d7d46);
+    color: #0f5c2e;
 }
 
 .secure-storage-diagnosis-status-limitation {
-    color: var(--color-warning, #a36b00);
+    color: #6b3e00;
 }
 
 .secure-storage-diagnosis-status-unknown {
-    color: var(--color-text-maxcontrast, #6b6b6b);
+    color: #4a4a4a;
+}
+
+@media (prefers-color-scheme: dark) {
+    body:not(.theme--light) .secure-storage-diagnosis-status-met {
+        color: #8fd19e;
+    }
+
+    body:not(.theme--light) .secure-storage-diagnosis-status-limitation {
+        color: #f0c36a;
+    }
+
+    body:not(.theme--light) .secure-storage-diagnosis-status-unknown {
+        color: #c8c8c8;
+    }
+}
+
+body.theme--dark .secure-storage-diagnosis-status-met {
+    color: #8fd19e;
+}
+
+body.theme--dark .secure-storage-diagnosis-status-limitation {
+    color: #f0c36a;
+}
+
+body.theme--dark .secure-storage-diagnosis-status-unknown {
+    color: #c8c8c8;
+}
+
+body.theme--light .secure-storage-diagnosis-status-met {
+    color: #0f5c2e;
+}
+
+body.theme--light .secure-storage-diagnosis-status-limitation {
+    color: #6b3e00;
+}
+
+body.theme--light .secure-storage-diagnosis-status-unknown {
+    color: #4a4a4a;
 }
 
 #secure-storage-diagnosis-scanner {

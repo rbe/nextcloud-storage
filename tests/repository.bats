@@ -67,6 +67,20 @@
   grep -F 'A file-id replace result is not durability.' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
 }
 
+@test "the suitability status labels use contrast-safe text colors" {
+  grep -F '.secure-storage-diagnosis-status-met' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #0f5c2e;' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #6b3e00;' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #8fd19e;' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #f0c36a;' secure_storage_diagnosis/css/admin.css
+  if grep -F 'color: var(--color-success' secure_storage_diagnosis/css/admin.css; then
+    return 1
+  fi
+  if grep -F 'color: var(--color-warning' secure_storage_diagnosis/css/admin.css; then
+    return 1
+  fi
+}
+
 @test "the dashboard does not repeat the full test results under the run button" {
   grep -F 'secure-storage-diagnosis-status' secure_storage_diagnosis/templates/admin.php
   grep -F 'Diagnosis finished.' secure_storage_diagnosis/js/admin.js

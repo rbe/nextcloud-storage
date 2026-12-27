@@ -30,7 +30,7 @@ class Dashboard {
             'https_check' => null,
             'scanner_https_url' => null,
             'scanner_https_check' => null,
-            'file_id_replace' => null,
+            'file_id_replace' => FileIdProbe::SKIPPED,
             'note' => 'Run diagnosis to collect test results, including the HTTPS check.',
         ];
         return [

@@ -22,7 +22,7 @@ class RunDiagnosisCommand extends Command {
             ->setName('secure_storage_diagnosis:run')
             ->setDescription('Run Storage Share diagnosis checks from inside this instance')
             ->addOption('scanner-url', null, InputOption::VALUE_REQUIRED, 'HTTPS scanner URL on port 443')
-            ->addOption('user', null, InputOption::VALUE_REQUIRED, 'User id for the file-id replace probe');
+            ->addOption('user', null, InputOption::VALUE_REQUIRED, 'Limit the primary storage check to this user. File-id replace is always skipped.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {

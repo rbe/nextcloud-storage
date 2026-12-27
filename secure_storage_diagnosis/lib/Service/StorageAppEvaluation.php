@@ -206,33 +206,26 @@ class StorageAppEvaluation {
      * @return array<string, mixed>
      */
     private function fileIdRequirement(array $testResults): array {
-        if (($testResults['ran'] ?? false) !== true) {
-            return $this->row(
-                'file-id-replace',
-                'Nextcloud file-id replace',
-                'ADR-2026-12-27-j2b',
-                'unknown',
-                'The file-id replace probe has not run.',
-                'Run diagnosis to record whether a Files API replace kept the Nextcloud file id.',
-            );
-        }
-
         $fileId = is_array($testResults['file_id_replace'] ?? null) ? $testResults['file_id_replace'] : [];
-        if (($fileId['ran'] ?? false) !== true) {
-            $error = is_string($fileId['error'] ?? null) ? $fileId['error'] : 'The probe did not run.';
+        $afterCreate = $fileId['file_id_after_create'] ?? null;
+        $afterReplace = $fileId['file_id_after_replace'] ?? null;
+        $kept = $fileId['replace_kept_file_id'] ?? null;
+        if (($testResults['ran'] ?? false) !== true || ($fileId['ran'] ?? false) !== true
+            || ($fileId['content_updated'] ?? false) !== true
+            || !is_int($afterCreate) || $afterCreate <= 0
+            || !is_int($afterReplace) || $afterReplace <= 0
+            || $kept !== ($afterCreate === $afterReplace)) {
+            $reason = $fileId['reason'] ?? $fileId['error'] ?? null;
             return $this->row(
                 'file-id-replace',
                 'Nextcloud file-id replace',
                 'ADR-2026-12-27-j2b',
                 'unknown',
-                $error,
-                'Run diagnosis again and record the file-id replace outcome.',
+                is_string($reason) ? $reason : 'Replacement bytes or file IDs were not verified.',
+                'Test only on an isolated, disposable instance. Do not assume this storage keeps the file ID.',
             );
         }
 
-        $kept = ($fileId['replace_kept_file_id'] ?? false) === true;
-        $afterCreate = $fileId['file_id_after_create'] ?? 'unknown';
-        $afterReplace = $fileId['file_id_after_replace'] ?? 'unknown';
         if ($kept) {
             return $this->row(
                 'file-id-replace',
@@ -241,7 +234,7 @@ class StorageAppEvaluation {
                 'met',
                 'The Files API replace kept file id ' . $afterCreate
                     . ' after replace (id after replace ' . $afterReplace . '). This is not a durability proof, and a local pass is not Storage Share acceptance.',
-                'Repeat this probe on the Storage Share before promising file-id replace there.',
+                'Do not infer Storage Share support from a local test.',
             );
         }
 

@@ -11,7 +11,7 @@ HOST_PORT ?= 8081
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
 
-SHELL_FILES = scripts/check-repository.sh
+SHELL_FILES = scripts/check-repository.sh scripts/test-file-id.sh
 SHELL_TESTS = tests
 
 SETUP_CMD = true
@@ -23,7 +23,12 @@ BUILD_CMD = set -eu; \
 	tar -C "$(BUILD_DIR)" -czf "$(ARCHIVE)" "$(APP_ID)"; \
 	echo "Wrote $(ARCHIVE)"
 TEST_CMD = $(BATS) -r $(SHELL_TESTS)
-INTEGRATION_CMD = true
+INTEGRATION_CMD = $(THIS_MAKE) image && \
+	podman run --rm --network=none --user www-data --entrypoint sh \
+		-v "$(CURDIR)/$(APP_SRC)":/diagnosis:ro,Z \
+		-v "$(CURDIR)/scripts/test-file-id.sh":/test-file-id.sh:ro,Z \
+		-v "$(CURDIR)/tests/file-id.php":/file-id.php:ro,Z \
+		$(IMAGE_NAME) /test-file-id.sh
 FORMAT_CMD = $(SHFMT) -d $(SHELL_FILES) $(SHELL_TESTS)
 FORMAT_FIX_CMD = $(SHFMT) -w $(SHELL_FILES) $(SHELL_TESTS)
 LINT_CMD = $(SHELLCHECK) -x $(SHELL_FILES)

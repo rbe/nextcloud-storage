@@ -35,7 +35,7 @@ class DiagnosisRunner {
             'outbound' => $this->outboundProbe->run($scannerUrl),
             'e2ee' => $this->e2eeProbe->run(),
             'primary_storage' => $this->storageProbe->run($userId),
-            'file_id_replace' => $this->fileIdProbe->run($userId),
+            'file_id_replace' => $this->fileIdProbe->run(),
         ];
 
         return [

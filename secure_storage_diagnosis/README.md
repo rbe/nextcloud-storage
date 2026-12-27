@@ -1,8 +1,16 @@
 # Secure Storage Diagnosis
 
-Admin diagnosis app for Storage Share checks. This is not the storage app.
+Admin diagnosis dashboard for Storage Share checks. This is not the storage app.
 
 Target: Nextcloud 34.0.6 and PHP 8.5.13. Public Nextcloud APIs only.
+
+## Dashboard
+
+Administration settings → Secure Storage Diagnosis shows:
+
+- System status from the existing diagnosis checks: Nextcloud version, PHP version, End-to-End Encryption app state, and primary storage type as far as public APIs can show it.
+- Storage app evaluation. The storage app is not built yet, so the evaluation says that and does not report a pass.
+- Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, and the optional scanner HTTPS URL test result as a separate item.
 
 ## What it checks after install
 
@@ -25,7 +33,7 @@ Or `php occ secure_storage_diagnosis:run` inside the instance, with `--scanner-u
 
 ## Package and local install
 
-From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod.
 
 ## Limits
 

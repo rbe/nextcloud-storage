@@ -14,6 +14,7 @@ class DiagnosisRunner {
         private E2eeProbe $e2eeProbe,
         private StorageProbe $storageProbe,
         private FileIdProbe $fileIdProbe,
+        private Dashboard $dashboard,
         private IConfig $config,
         private ITimeFactory $timeFactory,
     ) {
@@ -22,7 +23,21 @@ class DiagnosisRunner {
     /**
      * @return array<string, mixed>
      */
+    public function snapshot(?string $userId = null): array {
+        return $this->dashboard->snapshot($userId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     public function run(?string $scannerUrl = null, ?string $userId = null): array {
+        $checks = [
+            'outbound' => $this->outboundProbe->run($scannerUrl),
+            'e2ee' => $this->e2eeProbe->run(),
+            'primary_storage' => $this->storageProbe->run($userId),
+            'file_id_replace' => $this->fileIdProbe->run($userId),
+        ];
+
         return [
             'generated_at' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
             'target' => [
@@ -34,12 +49,8 @@ class DiagnosisRunner {
                 'php_version' => PHP_VERSION,
                 'instance_id' => $this->config->getSystemValueString('instanceid', ''),
             ],
-            'checks' => [
-                'outbound' => $this->outboundProbe->run($scannerUrl),
-                'e2ee' => $this->e2eeProbe->run(),
-                'primary_storage' => $this->storageProbe->run($userId),
-                'file_id_replace' => $this->fileIdProbe->run($userId),
-            ],
+            'checks' => $checks,
+            'dashboard' => $this->dashboard->withTestResults($checks, $userId),
         ];
     }
 }

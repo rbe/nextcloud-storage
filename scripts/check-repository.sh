@@ -10,4 +10,9 @@ grep -F 'PHP 8.5.13' podman/Containerfile >/dev/null
 grep -F 'BUILD_CMD' Makefile >/dev/null
 grep -F 'secure_storage_diagnosis' Makefile >/dev/null
 grep -F 'dist: build' Makefile >/dev/null
+grep -F 'System status' secure_storage_diagnosis/templates/admin.php >/dev/null
+grep -F 'The storage app is not built yet. This dashboard does not report a pass for it.' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php >/dev/null
+grep -F "'https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php >/dev/null
+grep -F "'scanner_https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php >/dev/null
+grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php >/dev/null
 printf '%s\n' "check-repository: the pinned repository facts hold"

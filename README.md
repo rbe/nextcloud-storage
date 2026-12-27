@@ -8,4 +8,4 @@ Secure Storage Diagnosis is the separate admin diagnosis app in `secure_storage_
 
 Settled rules are in `docs/adr/`. Open work is in `docs/roadmap/`. Terms are in `docs/glossary.md`.
 
-See `secure_storage_diagnosis/README.md` for what the diagnosis app checks after install.
+See `secure_storage_diagnosis/README.md` for the dashboard and what the diagnosis app checks after install.

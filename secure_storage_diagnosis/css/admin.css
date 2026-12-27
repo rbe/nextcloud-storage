@@ -1,13 +1,23 @@
-#secure-storage-diagnosis-report {
-    max-height: 40rem;
-    overflow: auto;
-    padding: 0.75rem;
-    background: var(--color-background-dark);
-    border: 1px solid var(--color-border);
-    white-space: pre-wrap;
+.secure-storage-diagnosis-panel {
+    margin: 1.25rem 0;
+    padding: 0.75rem 0;
+}
+
+.secure-storage-diagnosis-panel dl {
+    display: grid;
+    grid-template-columns: 12rem 1fr;
+    gap: 0.35rem 1rem;
+}
+
+.secure-storage-diagnosis-panel dt {
+    font-weight: 600;
 }
 
 #secure-storage-diagnosis-scanner {
     max-width: 40rem;
     width: 100%;
+}
+
+#secure-storage-diagnosis-test-list {
+    margin-top: 0.75rem;
 }

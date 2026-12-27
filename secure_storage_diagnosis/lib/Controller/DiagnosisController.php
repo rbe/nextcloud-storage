@@ -20,6 +20,12 @@ class DiagnosisController extends Controller {
         parent::__construct(Application::APP_ID, $request);
     }
 
+    public function dashboard(): JSONResponse {
+        $user = $this->userSession->getUser();
+        $userId = $user?->getUID();
+        return new JSONResponse($this->diagnosisRunner->snapshot($userId));
+    }
+
     public function run(?string $scannerUrl = null): JSONResponse {
         $user = $this->userSession->getUser();
         $userId = $user?->getUID();

@@ -20,7 +20,7 @@ class RunDiagnosisCommand extends Command {
     protected function configure(): void {
         $this
             ->setName('secure_storage_diagnosis:run')
-            ->setDescription('Run Storage Share diagnosis checks from inside this instance')
+            ->setDescription('Run Storage Share diagnosis checks from inside this instance. Connectivity is not a scan.')
             ->addOption('scanner-url', null, InputOption::VALUE_REQUIRED, 'HTTPS scanner URL on port 443')
             ->addOption('user', null, InputOption::VALUE_REQUIRED, 'User id for the file-id replace probe');
     }

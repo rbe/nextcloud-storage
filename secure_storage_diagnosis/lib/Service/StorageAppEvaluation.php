@@ -168,14 +168,27 @@ class StorageAppEvaluation {
     private function e2eeRequirement(array $systemStatus): array {
         $e2ee = is_array($systemStatus['e2ee'] ?? null) ? $systemStatus['e2ee'] : [];
         $enabled = ($e2ee['enabled'] ?? false) === true;
+        $installed = ($e2ee['installed'] ?? false) === true;
+        $state = (string)($e2ee['state'] ?? ($enabled ? 'enabled' : ($installed ? 'disabled' : 'absent')));
         $folderCount = (int)($e2ee['folder_count'] ?? 0);
-        if ($enabled && $folderCount > 0) {
+        $scanComplete = ($e2ee['scan_complete'] ?? false) === true;
+        if (!$scanComplete) {
+            return $this->row(
+                'e2ee-folders',
+                'Native End-to-End Encryption folders',
+                'ADR-2026-12-27-4w8',
+                'unknown',
+                'The End-to-End Encryption folder scan was incomplete or failed. Folder locations are unknown.',
+                'Run diagnosis again and record a complete folder scan before treating End-to-End Encryption as absent.',
+            );
+        }
+        if ($folderCount > 0) {
             return $this->row(
                 'e2ee-folders',
                 'Native End-to-End Encryption folders',
                 'ADR-2026-12-27-4w8',
                 'limitation',
-                'End-to-End Encryption is enabled and ' . $folderCount . ' encrypted folder'
+                'End-to-End Encryption is ' . $state . ' and ' . $folderCount . ' encrypted folder'
                     . ($folderCount === 1 ? '' : 's') . ' were found. Secure Storage must exclude those folders from plaintext handling.',
                 'Keep native End-to-End Encryption folders out of scanning and plaintext handling.',
             );
@@ -186,8 +199,18 @@ class StorageAppEvaluation {
                 'Native End-to-End Encryption folders',
                 'ADR-2026-12-27-4w8',
                 'limitation',
-                'End-to-End Encryption is enabled. No encrypted folder was listed on this run.',
+                'End-to-End Encryption is enabled. No encrypted folder was listed on this complete scan.',
                 'Record End-to-End Encryption folder locations on the Storage Share.',
+            );
+        }
+        if ($installed || $state === 'disabled') {
+            return $this->row(
+                'e2ee-folders',
+                'Native End-to-End Encryption folders',
+                'ADR-2026-12-27-4w8',
+                'met',
+                'End-to-End Encryption is installed and disabled on this instance. Disabled is not the same as absent.',
+                'If End-to-End Encryption is enabled later, exclude those folders from plaintext handling.',
             );
         }
 
@@ -196,8 +219,8 @@ class StorageAppEvaluation {
             'Native End-to-End Encryption folders',
             'ADR-2026-12-27-4w8',
             'met',
-            'End-to-End Encryption is not enabled on this instance.',
-            'If End-to-End Encryption is enabled later, exclude those folders from plaintext handling.',
+            'End-to-End Encryption is not installed on this instance.',
+            'If End-to-End Encryption is installed later, exclude those folders from plaintext handling.',
         );
     }
 
@@ -231,15 +254,28 @@ class StorageAppEvaluation {
         }
 
         $kept = ($fileId['replace_kept_file_id'] ?? false) === true;
+        $contentUpdated = ($fileId['content_updated'] ?? false) === true;
         $afterCreate = $fileId['file_id_after_create'] ?? 'unknown';
         $afterReplace = $fileId['file_id_after_replace'] ?? 'unknown';
+        if (!$contentUpdated) {
+            return $this->row(
+                'file-id-replace',
+                'Nextcloud file-id replace',
+                'ADR-2026-12-27-j2b',
+                'unknown',
+                'The Files API replace did not show changed bytes'
+                    . ($kept ? ' even though file id ' . $afterCreate . ' was retained' : '')
+                    . '. A retained id without changed content is not a replace.',
+                'Run diagnosis again and record both changed bytes and the file id after replace.',
+            );
+        }
         if ($kept) {
             return $this->row(
                 'file-id-replace',
                 'Nextcloud file-id replace',
                 'ADR-2026-12-27-j2b',
                 'met',
-                'The Files API replace kept file id ' . $afterCreate
+                'The Files API replace changed the stored bytes and kept file id ' . $afterCreate
                     . ' after replace (id after replace ' . $afterReplace . '). This is not a durability proof, and a local pass is not Storage Share acceptance.',
                 'Repeat this probe on the Storage Share before promising file-id replace there.',
             );
@@ -327,8 +363,12 @@ class StorageAppEvaluation {
         }
 
         $url = is_string($scanner['url'] ?? null) ? $scanner['url'] : 'the scanner URL';
-        if (($scanner['reached'] ?? false) === true) {
-            $status = $scanner['status'] ?? null;
+        $status = $scanner['status'] ?? null;
+        $reached = ($scanner['reached'] ?? false) === true;
+        $httpSuccess = ($scanner['http_success'] ?? false) === true
+            || ($scanner['ready'] ?? false) === true
+            || (is_int($status) && $status >= 200 && $status < 300);
+        if ($reached && $httpSuccess) {
             return $this->row(
                 'scanner-route',
                 'Scanner HTTPS URL on port 443',
@@ -336,8 +376,20 @@ class StorageAppEvaluation {
                 'met',
                 'The scanner URL ' . $url . ' answered'
                     . ($status !== null ? ' with HTTP ' . $status : '')
-                    . '. This is not a scan verdict, and installing a plugin does not prove the route.',
+                    . '. Connectivity is not scanner readiness of a scan backend, and this is not a scan verdict. Installing a plugin does not prove the route.',
                 'Run the same scanner URL check on the Storage Share. Do not treat this probe as a scan.',
+            );
+        }
+        if ($reached) {
+            return $this->row(
+                'scanner-route',
+                'Scanner HTTPS URL on port 443',
+                'ADR-2026-12-27-kxf',
+                'limitation',
+                'The scanner URL ' . $url . ' was reached'
+                    . ($status !== null ? ' with HTTP ' . $status : '')
+                    . '. An HTTP failure does not prove scanner readiness. Connectivity is not a scan.',
+                'Fix the scanner HTTPS 443 endpoint, then run diagnosis again. A failed route is a scan problem, not an infection.',
             );
         }
 

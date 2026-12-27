@@ -57,6 +57,7 @@
   grep -F "'scanner_https_url'" secure_storage_diagnosis/lib/Service/Dashboard.php
   grep -F "'scanner_https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php
   grep -F 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL.' secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F 'Connectivity is not scanner readiness and is not a scan.' secure_storage_diagnosis/lib/Service/Dashboard.php
   grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php
 }
 
@@ -77,6 +78,21 @@
     return 1
   fi
   if grep -F 'color: var(--color-warning' secure_storage_diagnosis/css/admin.css; then
+    return 1
+  fi
+}
+
+@test "the packaged manifest matches the official Nextcloud XSD" {
+  sh ./scripts/check-manifest.sh
+}
+
+@test "php diagnosis tests execute E2EE, replace, and scanner readiness behaviour" {
+  php tests/php/run.php
+}
+
+@test "integration is an executable packaging and diagnosis entry" {
+  grep -F 'INTEGRATION_CMD = sh ./scripts/run-integration.sh' Makefile
+  if grep -F 'INTEGRATION_CMD = true' Makefile; then
     return 1
   fi
 }

@@ -34,6 +34,7 @@ class OutboundProbe {
         $https443Ok = $https443['reached'] === true;
         $scannerConfigured = $scanner['configured'] === true;
         $scannerReached = $scanner['reached'] === true;
+        $scannerReady = $scannerConfigured && (($scanner['ready'] ?? false) === true);
 
         return [
             'allow_local_remote_servers' => $this->config->getSystemValueBool('allow_local_remote_servers', false),
@@ -42,9 +43,10 @@ class OutboundProbe {
                 'scanner_probe' => $scanner,
                 'generic_https_443_reached' => $https443Ok,
                 'scanner_https_443_reached' => $scannerConfigured ? $scannerReached : null,
-                'scanner_route_proven' => $scannerConfigured && $scannerReached,
+                'scanner_https_443_ready' => $scannerConfigured ? $scannerReady : null,
+                'scanner_route_proven' => $scannerReady,
                 'note' => $scannerConfigured
-                    ? 'A response from the scanner URL on HTTPS 443 proves that route from this instance. Installing this app does not by itself prove the route.'
+                    ? 'HTTPS 443 connectivity to the scanner URL is not scanner readiness and is not a scan. An HTTP failure does not prove readiness. Installing this app does not prove the route.'
                     : 'No scanner URL was given. The generic HTTPS 443 probe does not prove the route to the user scanner.',
             ],
             'outbound_filtering' => [
@@ -70,6 +72,8 @@ class OutboundProbe {
                 'configured' => false,
                 'url' => null,
                 'reached' => false,
+                'ready' => false,
+                'http_success' => false,
                 'note' => 'Scanner URL not provided.',
             ];
         }
@@ -80,6 +84,8 @@ class OutboundProbe {
                 'configured' => true,
                 'url' => $scannerUrl,
                 'reached' => false,
+                'ready' => false,
+                'http_success' => false,
                 'error' => $validation,
             ];
         }
@@ -87,6 +93,8 @@ class OutboundProbe {
         $result = $this->request('scanner_https_443', $scannerUrl);
         $result['configured'] = true;
         $result['url'] = $scannerUrl;
+        $result['ready'] = ($result['reached'] === true) && (($result['http_success'] ?? false) === true);
+        $result['note'] = 'Connectivity to this URL is not scanner readiness and is not a scan.';
         return $result;
     }
 
@@ -161,11 +169,13 @@ class OutboundProbe {
                     'Accept' => '*/*',
                 ],
             ]);
+            $status = $response->getStatusCode();
             $result = [
                 'name' => $name,
                 'url' => $url,
                 'reached' => true,
-                'status' => $response->getStatusCode(),
+                'status' => $status,
+                'http_success' => $status >= 200 && $status < 300,
                 'elapsed_ms' => (int)round((microtime(true) - $started) * 1000),
             ];
             if (str_starts_with($name, 'address_sample_')) {
@@ -181,6 +191,7 @@ class OutboundProbe {
                 'name' => $name,
                 'url' => $url,
                 'reached' => false,
+                'http_success' => false,
                 'elapsed_ms' => (int)round((microtime(true) - $started) * 1000),
                 'error' => $e->getMessage(),
             ];

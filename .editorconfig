@@ -23,3 +23,8 @@ indent_size = unset
 
 [*.php]
 indent_size = 4
+
+# Official Nextcloud App Store schema, kept as published.
+[scripts/nextcloud-apps-info.xsd]
+indent_style = unset
+indent_size = unset

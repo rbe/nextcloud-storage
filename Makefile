@@ -11,7 +11,7 @@ HOST_PORT ?= 8081
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
 
-SHELL_FILES = scripts/check-repository.sh
+SHELL_FILES = scripts/check-repository.sh scripts/check-manifest.sh scripts/run-integration.sh
 SHELL_TESTS = tests
 
 SETUP_CMD = true
@@ -21,9 +21,10 @@ BUILD_CMD = set -eu; \
 	mkdir -p "$(BUILD_DIR)"; \
 	cp -a "$(APP_SRC)" "$(BUILD_DIR)/$(APP_ID)"; \
 	tar -C "$(BUILD_DIR)" -czf "$(ARCHIVE)" "$(APP_ID)"; \
+	sh ./scripts/check-manifest.sh "$(ARCHIVE)"; \
 	echo "Wrote $(ARCHIVE)"
-TEST_CMD = $(BATS) -r $(SHELL_TESTS)
-INTEGRATION_CMD = true
+TEST_CMD = set -eu; $(BATS) -r $(SHELL_TESTS); php tests/php/run.php
+INTEGRATION_CMD = sh ./scripts/run-integration.sh
 FORMAT_CMD = $(SHFMT) -d $(SHELL_FILES) $(SHELL_TESTS)
 FORMAT_FIX_CMD = $(SHFMT) -w $(SHELL_FILES) $(SHELL_TESTS)
 LINT_CMD = $(SHELLCHECK) -x $(SHELL_FILES)
@@ -77,9 +78,15 @@ pod-down: ## Stop and remove the local Nextcloud pod
 		podman pod rm $(POD_NAME); \
 	fi
 
-pod-stop: pod-down ## Stop and remove the local Nextcloud pod
+pod-stop: ## Stop the local Nextcloud pod and keep its container data
+	@if podman container exists $(CONTAINER_NAME); then \
+		podman stop $(CONTAINER_NAME); \
+	fi
+	@if podman pod exists $(POD_NAME); then \
+		podman pod stop $(POD_NAME); \
+	fi
 
-pod-restart: pod-down pod-up ## Restart the local Nextcloud pod
+pod-restart: pod-stop pod-up ## Restart the local Nextcloud pod and keep container data
 
 pod-status: ## Host: Check that the local Nextcloud pod answers on the pinned versions
 	@if ! podman pod exists $(POD_NAME); then \
@@ -112,6 +119,14 @@ pod-status: ## Host: Check that the local Nextcloud pod answers on the pinned ve
 	fi; \
 	if [ "$$nc_version" != "34.0.6" ]; then \
 		echo "Expected Nextcloud 34.0.6, got $$nc_version" >&2; \
+		exit 1; \
+	fi; \
+	if ! grep -Eq '"installed"[[:space:]]*:[[:space:]]*true' /tmp/nextcloud-local-status.json; then \
+		echo "Nextcloud is not installed" >&2; \
+		exit 1; \
+	fi; \
+	if grep -Eq '"maintenance"[[:space:]]*:[[:space:]]*true' /tmp/nextcloud-local-status.json; then \
+		echo "Nextcloud is in maintenance mode" >&2; \
 		exit 1; \
 	fi; \
 	echo "Nextcloud $$nc_version on PHP $$php_version is answering at http://127.0.0.1:$(HOST_PORT)/"; \

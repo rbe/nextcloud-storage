@@ -66,8 +66,10 @@
             return text(fileId && fileId.error, 'Not run.');
         }
         const kept = fileId.replace_kept_file_id === true ? 'kept' : 'did not keep';
+        const bytes = fileId.content_updated === true ? 'changed bytes' : 'bytes unchanged';
         return kept + ' file id ' + text(fileId.file_id_after_create, 'unknown')
-            + ' after replace (id after replace ' + text(fileId.file_id_after_replace, 'unknown') + ')';
+            + ' after replace (id after replace ' + text(fileId.file_id_after_replace, 'unknown')
+            + '; ' + bytes + ')';
     }
 
     function renderDashboard(dashboard) {
@@ -89,7 +91,18 @@
             php.textContent = text(system.php_version, '');
         }
         if (e2eeNode) {
-            e2eeNode.textContent = e2ee.enabled ? 'Enabled' : 'Not enabled';
+            let e2eeLabel = 'Unknown';
+            if (e2ee.state === 'enabled' || e2ee.enabled) {
+                e2eeLabel = 'Enabled';
+            } else if (e2ee.state === 'disabled' || e2ee.installed) {
+                e2eeLabel = 'Installed and disabled';
+            } else if (e2ee.state === 'absent' || e2ee.installed === false) {
+                e2eeLabel = 'Not installed';
+            }
+            if (e2ee.scan_complete === false) {
+                e2eeLabel += '; folder scan incomplete';
+            }
+            e2eeNode.textContent = e2eeLabel;
         }
         if (storageNode) {
             storageNode.textContent = text(storage.storage_label, 'Unknown storage');
@@ -114,8 +127,13 @@
         const scanner = tests.scanner_https_check || {};
         scannerUrlNode.textContent = text(tests.scanner_https_url || scanner.url, 'Not given.');
         if (scanner.configured === true) {
-            const scannerReached = scanner.reached === true ? 'Reached' : 'Not reached';
-            scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '');
+            let scannerReached = 'Not reached';
+            if (scanner.ready === true) {
+                scannerReached = 'Ready';
+            } else if (scanner.reached === true) {
+                scannerReached = 'Reached, not ready';
+            }
+            scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '') + '. Connectivity is not a scan.';
         } else {
             scannerCheck.textContent = 'Not run. No scanner URL was given.';
         }

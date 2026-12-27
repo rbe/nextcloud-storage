@@ -102,7 +102,7 @@ $statusLabel = static function (string $status): string {
             <dt>Scanner HTTPS check</dt>
             <dd id="secure-storage-diagnosis-scanner-check"><?php p(!empty($tests['ran']) ? 'See the latest run.' : 'Not run yet.'); ?></dd>
             <dt>File-id replace</dt>
-            <dd id="secure-storage-diagnosis-file-id"><?php p(!empty($tests['ran']) ? 'See the latest run.' : 'Not run yet.'); ?></dd>
+            <dd id="secure-storage-diagnosis-file-id"><?php p($tests['file_id_replace']['reason'] ?? 'Unknown. No verified replacement.'); ?></dd>
         </dl>
         <p>
             <label for="secure-storage-diagnosis-scanner">Scanner URL (HTTPS, port 443)</label><br>
@@ -111,6 +111,10 @@ $statusLabel = static function (string $status): string {
         <p>
             <label for="secure-storage-diagnosis-scanner-token">Scanner bearer token</label><br>
             <input type="password" id="secure-storage-diagnosis-scanner-token" name="scannerToken" autocomplete="off" size="60">
+        </p>
+        <p>
+            <input type="checkbox" id="secure-storage-diagnosis-probe" class="checkbox">
+            <label for="secure-storage-diagnosis-probe">Test file-ID replacement in private app data (create, replace and remove one temporary file)</label>
         </p>
         <p>
             <button type="button" id="secure-storage-diagnosis-run" class="primary">Run diagnosis</button>

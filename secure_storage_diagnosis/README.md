@@ -10,7 +10,7 @@ Administration settings → Secure Storage Diagnosis shows:
 
 - System status from the existing diagnosis checks: Nextcloud version, PHP version, End-to-End Encryption app state, and primary storage type as far as public APIs can show it.
 - Secure Storage suitability. Each requirement is met, a limitation, or unknown, with the reason and the next step. The storage app is not built yet, so the evaluation does not report a pass for it. A probe is not a scan, a durable write, or Storage Share acceptance.
-- Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, the file-id replace outcome, and the optional scanner HTTPS URL test result as a separate item.
+- Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, the optional file-ID replacement test, and the optional scanner HTTPS URL test result as a separate item.
 
 ## What it checks after install
 
@@ -21,7 +21,7 @@ From inside the instance, as an administrator:
 - Primary storage type as far as public APIs can show it: object-store system config, home storage id, mount type, and mount provider.
 - Outbound filtering as far as requests from the instance can show it: HTTPS 443, HTTP 80, and HTTPS 8443.
 - Outbound-address stability as far as repeated requests during one run can show it.
-- Whether a Files API replace keeps the Nextcloud file id and changes the stored bytes.
+- Optionally, whether a Files API replace in private app data keeps the Nextcloud file ID and changes the stored bytes.
 
 A generic HTTPS 443 probe does not prove the route to the user scanner. Long-term outbound-address stability is not proven by one run. Public APIs do not name the host disk or the provider product.
 
@@ -29,7 +29,19 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
-Or `php occ secure_storage_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs or on the dashboard after the run.
+Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` adds the optional scanner check. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs or on the dashboard after the run. `--user` limits the primary storage check to one account. It does not limit the E2EE folder scan or authorize any file-ID test.
+
+## File-id replace safety
+
+The file-ID test is off by default. To run it once, select **Test file-ID replacement in private app data** before clicking **Run diagnosis**, or run `php occ secure_storage_diagnosis:run --file-id-probe`. The result is in `checks.file_id_replace`. A skipped check reports `ran: false` and `status: skipped`.
+
+The test uses only the plugin’s private app-data directory. Nextcloud may initialize this directory on first use. A lock prevents overlapping tests. The file name is `secure_storage_diagnosis-<plugin version>-file-id-<32 random hex digits>.txt`. If a file or folder already occupies that path, the test fails without writing or deleting it. It never uses the old `SecureStorageDiagnosisProbe` path.
+
+The probe checks the original bytes and ID before replacing the file. It reads the result back, compares the bytes and ID, and removes only a file at the original path with the original ID and this run’s content. It verifies removal. A failure, including uncertain cleanup, displays a message and makes OCC exit 1 with its JSON report. If ownership is uncertain, the probe leaves the node alone. Inspect any reported residue; never delete a file based only on its name.
+
+Nextcloud 34 writes and deletes by path. Keeping this test in private app data excludes user edits, but a plugin lock cannot protect against out-of-band storage changes. Do not modify the app directory during a test. A successful result applies only to app data, not to user homes, durability, or Storage Share acceptance. User-home suitability stays **Unknown**.
+
+The file-ID tests in `make integration` use a fresh, network-isolated Nextcloud container with disposable accounts, separate from the local pod checks below.
 
 ## Package and local install
 

@@ -9,6 +9,7 @@
     const scannerUrlNode = document.getElementById('secure-storage-diagnosis-scanner-url');
     const scannerCheck = document.getElementById('secure-storage-diagnosis-scanner-check');
     const fileIdNode = document.getElementById('secure-storage-diagnosis-file-id');
+    const fileIdProbe = document.getElementById('secure-storage-diagnosis-probe');
     const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
     const requirementsNode = document.getElementById('secure-storage-diagnosis-requirements');
     if (!button || !input || !tokenInput || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
@@ -62,17 +63,6 @@
         });
     }
 
-    function fileIdText(fileId) {
-        if (!fileId || fileId.ran !== true) {
-            return text(fileId && fileId.error, 'Not run.');
-        }
-        const kept = fileId.replace_kept_file_id === true ? 'kept' : 'did not keep';
-        const bytes = fileId.content_updated === true ? 'changed bytes' : 'bytes unchanged';
-        return kept + ' file id ' + text(fileId.file_id_after_create, 'unknown')
-            + ' after replace (id after replace ' + text(fileId.file_id_after_replace, 'unknown')
-            + '; ' + bytes + ')';
-    }
-
     function renderDashboard(dashboard) {
         const system = dashboard.system_status || {};
         const evaluation = dashboard.storage_app_evaluation || {};
@@ -110,6 +100,7 @@
         }
         evaluationNode.textContent = text(evaluation.summary, 'The storage app is not built yet. This dashboard does not report a pass for it.');
         renderRequirements(evaluation.requirements || []);
+        fileIdNode.textContent = text(tests.file_id_replace && tests.file_id_replace.reason, 'Unknown. No verified replacement.');
         instanceUrl.textContent = text(urls.reached_at || tests.instance_url, 'unknown');
         httpsUrl.textContent = text(urls.https_url || tests.https_url, 'This instance is not reached over HTTPS.');
 
@@ -117,7 +108,6 @@
             httpsCheck.textContent = 'Not run yet.';
             scannerUrlNode.textContent = 'Not given.';
             scannerCheck.textContent = 'Not run yet.';
-            fileIdNode.textContent = 'Not run yet.';
             return;
         }
 
@@ -138,7 +128,6 @@
         } else {
             scannerCheck.textContent = 'Not run. No scanner URL was given.';
         }
-        fileIdNode.textContent = fileIdText(tests.file_id_replace);
     }
 
     button.addEventListener('click', async function () {
@@ -157,6 +146,7 @@
                 body: JSON.stringify({
                     scannerUrl: input.value.trim(),
                     scannerToken: tokenInput.value,
+                    fileIdProbe: fileIdProbe && fileIdProbe.checked === true,
                 }),
             });
             const data = await response.json();
@@ -164,10 +154,16 @@
                 throw new Error(data.message || ('HTTP ' + response.status));
             }
             renderDashboard(data.dashboard || {});
-            status.textContent = 'Diagnosis finished.';
+            const result = data.checks && data.checks.file_id_replace;
+            status.textContent = result && result.status === 'failed'
+                ? 'File-ID test failed: ' + result.reason
+                : 'Diagnosis finished.';
         } catch (error) {
             status.textContent = 'Diagnosis failed: ' + (error && error.message ? error.message : String(error));
         } finally {
+            if (fileIdProbe) {
+                fileIdProbe.checked = false;
+            }
             button.disabled = false;
         }
     });

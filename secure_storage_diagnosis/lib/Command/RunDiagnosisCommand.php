@@ -23,7 +23,8 @@ class RunDiagnosisCommand extends Command {
             ->setDescription('Run Storage Share diagnosis checks from inside this instance. Connectivity is not a scan.')
             ->addOption('scanner-url', null, InputOption::VALUE_REQUIRED, 'HTTPS scanner URL on port 443')
             ->addOption('scanner-token', null, InputOption::VALUE_REQUIRED, 'Bearer token for the scanner probe. Prefer SCANNER_TOKEN so the token is not placed on the command line.')
-            ->addOption('user', null, InputOption::VALUE_REQUIRED, 'User id for the file-id replace probe');
+            ->addOption('user', null, InputOption::VALUE_REQUIRED, 'Limit the primary storage check to this user')
+            ->addOption('file-id-probe', null, InputOption::VALUE_NONE, 'Create, replace and remove a temporary file in private app data, not a user home');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
@@ -38,8 +39,9 @@ class RunDiagnosisCommand extends Command {
             is_string($scannerUrl) ? $scannerUrl : null,
             is_string($userId) ? $userId : null,
             is_string($scannerToken) ? $scannerToken : null,
+            $input->getOption('file-id-probe') === true,
         );
         $output->writeln(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-        return 0;
+        return $report['checks']['file_id_replace']['status'] === 'failed' ? self::FAILURE : self::SUCCESS;
     }
 }

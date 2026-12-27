@@ -27,6 +27,16 @@ Or:
 php occ share_diagnosis:run --scanner-url=https://scanner.example/health --user=admin
 ```
 
+## Package
+
+From the repository root:
+
+```
+make dist
+```
+
+That writes `build/share_diagnosis-<version>.tar.gz`. The archive contains one top-level folder named `share_diagnosis`.
+
 ## Limits
 
 This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step.

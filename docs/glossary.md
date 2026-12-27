@@ -10,6 +10,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | app object id | The app-assigned id of a managed object, stable across rename and move. | none |
 | change feed | The app protocol listing of object changes from a stored cursor. | none |
 | content signature | The client Ed25519 signature over content hash, app object id, and revision. | none |
+| dashboard | The admin page of Secure Storage Diagnosis that shows system status, storage app evaluation, and test results. | secure_storage_diagnosis/templates/admin.php |
 | diagnosis app | The separate admin app that checks Storage Share facts from inside an instance. | secure_storage_diagnosis |
 | envelope | The versioned seekable client-encryption format of an encrypted file. | none |
 | home storage | The owning user’s own Nextcloud files, the only hook scope. | none |

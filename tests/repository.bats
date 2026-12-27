@@ -1,6 +1,9 @@
 # id: ADR-2026-12-27-ewt
 # id: ADR-2026-12-27-735
 # id: ADR-2026-12-27-j5p
+# id: ADR-2026-12-27-gnn
+# id: ADR-2026-12-27-j2b
+# id: ADR-2026-12-27-kxf
 
 @test "the repository check script accepts the pinned Secure Storage Diagnosis facts" {
   bash ./scripts/check-repository.sh
@@ -21,4 +24,70 @@
   grep -F 'BUILD_CMD' Makefile
   grep -F 'secure_storage_diagnosis' Makefile
   grep -F 'dist: build' Makefile
+}
+
+@test "the Secure Storage Diagnosis dashboard names system status, suitability, and test results" {
+  grep -F 'System status' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Secure Storage suitability' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Test results' secure_storage_diagnosis/templates/admin.php
+  grep -F 'HTTPS URL' secure_storage_diagnosis/templates/admin.php
+  grep -F 'HTTPS check' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Scanner HTTPS check' secure_storage_diagnosis/templates/admin.php
+  grep -F 'File-id replace' secure_storage_diagnosis/templates/admin.php
+}
+
+@test "the suitability evaluation names met, limitation, and unknown and reports no storage-app pass" {
+  grep -F 'The storage app is not built yet. This dashboard does not report a pass for it.' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F "'evaluation' => 'suitability'" secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F "'pass' => null" secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F "'met'" secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F "'limitation'" secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F "'unknown'" secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+}
+
+@test "the dashboard report includes the instance URL and the HTTPS check" {
+  grep -F "'https_url'" secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F "'https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F "'instance_url'" secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F '/dashboard' secure_storage_diagnosis/appinfo/routes.php
+}
+
+@test "the dashboard keeps the scanner HTTPS URL distinct from the instance URL" {
+  grep -F "'scanner_https_url'" secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F "'scanner_https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL.' secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php
+}
+
+@test "the suitability evaluation uses the file-id replace outcome and does not treat a probe as a scan" {
+  grep -F 'replace_kept_file_id' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F 'This is not a scan verdict' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F 'A local Podman pass is not hosted acceptance.' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  grep -F 'A file-id replace result is not durability.' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+}
+
+@test "the suitability status labels use contrast-safe text colors" {
+  grep -F '.secure-storage-diagnosis-status-met' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #0f5c2e;' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #6b3e00;' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #8fd19e;' secure_storage_diagnosis/css/admin.css
+  grep -F 'color: #f0c36a;' secure_storage_diagnosis/css/admin.css
+  if grep -F 'color: var(--color-success' secure_storage_diagnosis/css/admin.css; then
+    return 1
+  fi
+  if grep -F 'color: var(--color-warning' secure_storage_diagnosis/css/admin.css; then
+    return 1
+  fi
+}
+
+@test "the dashboard does not repeat the full test results under the run button" {
+  grep -F 'secure-storage-diagnosis-status' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Diagnosis finished.' secure_storage_diagnosis/js/admin.js
+  if grep -F 'secure-storage-diagnosis-test-list' secure_storage_diagnosis/templates/admin.php; then
+    return 1
+  fi
+  if grep -F 'secure-storage-diagnosis-test-list' secure_storage_diagnosis/js/admin.js; then
+    return 1
+  fi
 }

@@ -1,4 +1,4 @@
-# Share Diagnosis
+# Secure Storage Diagnosis
 
 Admin diagnosis app for Storage Share checks. This is not the storage app.
 
@@ -19,7 +19,7 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 ## Run
 
-Administration settings → Share Diagnosis → Run diagnosis.
+Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
 Or `php occ share_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed.
 

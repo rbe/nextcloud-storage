@@ -2,11 +2,11 @@
 # id: ADR-2026-12-27-735
 # id: ADR-2026-12-27-j5p
 
-@test "the repository check script accepts the pinned Share Diagnosis facts" {
+@test "the repository check script accepts the pinned Secure Storage Diagnosis facts" {
   bash ./scripts/check-repository.sh
 }
 
-@test "Share Diagnosis info.xml pins Nextcloud 34 and names the diagnosis app" {
+@test "Secure Storage Diagnosis info.xml pins Nextcloud 34 and names the diagnosis app" {
   grep -F '<id>share_diagnosis</id>' share_diagnosis/appinfo/info.xml
   grep -F '<nextcloud min-version="34" max-version="34"/>' share_diagnosis/appinfo/info.xml
   grep -F 'This is not the storage app' share_diagnosis/appinfo/info.xml
@@ -17,7 +17,7 @@
   grep -F 'PHP 8.5.13' podman/Containerfile
 }
 
-@test "the Makefile builds the Share Diagnosis archive through make build" {
+@test "the Makefile builds the Secure Storage Diagnosis archive through make build" {
   grep -F 'BUILD_CMD' Makefile
   grep -F 'share_diagnosis' Makefile
   grep -F 'dist: build' Makefile

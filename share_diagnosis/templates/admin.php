@@ -2,7 +2,7 @@
 declare(strict_types=1);
 ?>
 <div id="share-diagnosis" class="section">
-    <h2>Share Diagnosis</h2>
+    <h2>Secure Storage Diagnosis</h2>
     <p class="settings-hint">
         This app checks Storage Share facts from inside this instance. It is not the storage app.
         Give the user HTTPS scanner URL on port 443 to prove that route. A generic HTTPS 443 probe does not prove the scanner route.

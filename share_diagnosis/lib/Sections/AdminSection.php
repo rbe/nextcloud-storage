@@ -25,7 +25,7 @@ class AdminSection implements IIconSection {
     }
 
     public function getName(): string {
-        return $this->l->t('Share Diagnosis');
+        return $this->l->t('Secure Storage Diagnosis');
     }
 
     public function getPriority(): int {

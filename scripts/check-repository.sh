@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check the pinned Share Diagnosis and local Nextcloud facts.
+# Check the pinned Secure Storage Diagnosis and local Nextcloud facts.
 set -eu
 
 grep -F '<id>share_diagnosis</id>' share_diagnosis/appinfo/info.xml >/dev/null

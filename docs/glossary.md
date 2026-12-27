@@ -5,7 +5,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | Term | Meaning | Path |
 | --- | --- | --- |
 | App Store | The public Nextcloud app listing used after publication. | none |
-| Share Diagnosis | The diagnosis app in this repository. | share_diagnosis |
+| Secure Storage Diagnosis | The diagnosis app in this repository. | share_diagnosis |
 | Storage Share | The user’s Hetzner Nextcloud share that later installs the published app. | none |
 | app object id | The app-assigned id of a managed object, stable across rename and move. | none |
 | change feed | The app protocol listing of object changes from a stored cursor. | none |

@@ -94,6 +94,10 @@ $statusLabel = static function (string $status): string {
             <input type="url" id="secure-storage-diagnosis-scanner" name="scannerUrl" placeholder="https://scanner.example:443/health" size="60">
         </p>
         <p>
+            <input type="checkbox" id="secure-storage-diagnosis-probe" class="checkbox">
+            <label for="secure-storage-diagnosis-probe">Test file-ID replacement in private app data (create, replace and remove one temporary file)</label>
+        </p>
+        <p>
             <button type="button" id="secure-storage-diagnosis-run" class="primary">Run diagnosis</button>
         </p>
         <p id="secure-storage-diagnosis-status" class="hidden" role="status" aria-live="polite"></p>

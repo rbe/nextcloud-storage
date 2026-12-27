@@ -21,4 +21,5 @@ php occ secure_storage_diagnosis:run >/tmp/default.json
 php occ secure_storage_diagnosis:run --user=fixture-file >/tmp/file.json
 php occ secure_storage_diagnosis:run --user=fixture-empty >/tmp/empty.json
 php occ secure_storage_diagnosis:run --user=missing >/tmp/missing.json
+php occ secure_storage_diagnosis:run --file-id-probe >/tmp/probe.json
 php /file-id.php verify

@@ -210,42 +210,30 @@ class StorageAppEvaluation {
         $afterCreate = $fileId['file_id_after_create'] ?? null;
         $afterReplace = $fileId['file_id_after_replace'] ?? null;
         $kept = $fileId['replace_kept_file_id'] ?? null;
-        if (($testResults['ran'] ?? false) !== true || ($fileId['ran'] ?? false) !== true
-            || ($fileId['content_updated'] ?? false) !== true
-            || !is_int($afterCreate) || $afterCreate <= 0
-            || !is_int($afterReplace) || $afterReplace <= 0
-            || $kept !== ($afterCreate === $afterReplace)) {
-            $reason = $fileId['reason'] ?? $fileId['error'] ?? null;
-            return $this->row(
-                'file-id-replace',
-                'Nextcloud file-id replace',
-                'ADR-2026-12-27-j2b',
-                'unknown',
-                is_string($reason) ? $reason : 'Replacement bytes or file IDs were not verified.',
-                'Test only on an isolated, disposable instance. Do not assume this storage keeps the file ID.',
-            );
-        }
-
-        if ($kept) {
-            return $this->row(
-                'file-id-replace',
-                'Nextcloud file-id replace',
-                'ADR-2026-12-27-j2b',
-                'met',
-                'The Files API replace kept file id ' . $afterCreate
-                    . ' after replace (id after replace ' . $afterReplace . '). This is not a durability proof, and a local pass is not Storage Share acceptance.',
-                'Do not infer Storage Share support from a local test.',
-            );
+        $status = $fileId['status'] ?? null;
+        $reason = 'Replacement bytes, file IDs or cleanup were not verified.';
+        $next = 'Check the probe result before running another test.';
+        if (in_array($status, ['failed', 'skipped'], true)) {
+            $reason = $fileId['reason'] ?? $reason;
+            if ($status === 'skipped') {
+                $next = 'Select the optional file-ID test to check private app data.';
+            }
+        } elseif ($status === 'completed' && ($testResults['ran'] ?? false) === true
+            && ($fileId['ran'] ?? false) === true && ($fileId['content_updated'] ?? false) === true
+            && ($fileId['cleanup_verified'] ?? false) === true
+            && is_int($afterCreate) && $afterCreate > 0 && is_int($afterReplace) && $afterReplace > 0
+            && $kept === ($afterCreate === $afterReplace)) {
+            $reason = "Private app data: file ID $afterCreate → $afterReplace. User-home behavior remains unknown.";
+            $next = 'Do not infer user-home file-ID support or durability from an app-data test.';
         }
 
         return $this->row(
             'file-id-replace',
             'Nextcloud file-id replace',
             'ADR-2026-12-27-j2b',
-            'limitation',
-            'The Files API replace did not keep the file id (create ' . $afterCreate
-                . ', replace ' . $afterReplace . '). Do not promise Nextcloud file-id replace on this storage.',
-            'Keep the app object id and the second recovery copy even if the Nextcloud file id changes.',
+            'unknown',
+            $reason,
+            $next,
         );
     }
 

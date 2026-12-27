@@ -8,6 +8,7 @@
     const scannerUrlNode = document.getElementById('secure-storage-diagnosis-scanner-url');
     const scannerCheck = document.getElementById('secure-storage-diagnosis-scanner-check');
     const fileIdNode = document.getElementById('secure-storage-diagnosis-file-id');
+    const fileIdProbe = document.getElementById('secure-storage-diagnosis-probe');
     const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
     const requirementsNode = document.getElementById('secure-storage-diagnosis-requirements');
     if (!button || !input || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
@@ -87,8 +88,7 @@
         }
         evaluationNode.textContent = text(evaluation.summary, 'The storage app is not built yet. This dashboard does not report a pass for it.');
         renderRequirements(evaluation.requirements || []);
-        const fileId = (evaluation.requirements || []).find(row => row.id === 'file-id-replace');
-        fileIdNode.textContent = text(fileId && fileId.reason, 'Unknown. No verified replacement.');
+        fileIdNode.textContent = text(tests.file_id_replace && tests.file_id_replace.reason, 'Unknown. No verified replacement.');
         instanceUrl.textContent = text(urls.reached_at || tests.instance_url, 'unknown');
         httpsUrl.textContent = text(urls.https_url || tests.https_url, 'This instance is not reached over HTTPS.');
 
@@ -128,6 +128,7 @@
                 },
                 body: JSON.stringify({
                     scannerUrl: input.value.trim(),
+                    fileIdProbe: fileIdProbe && fileIdProbe.checked === true,
                 }),
             });
             const data = await response.json();
@@ -135,10 +136,16 @@
                 throw new Error(data.message || ('HTTP ' + response.status));
             }
             renderDashboard(data.dashboard || {});
-            status.textContent = 'Diagnosis finished.';
+            const result = data.checks && data.checks.file_id_replace;
+            status.textContent = result && result.status === 'failed'
+                ? 'File-ID test failed: ' + result.reason
+                : 'Diagnosis finished.';
         } catch (error) {
             status.textContent = 'Diagnosis failed: ' + (error && error.message ? error.message : String(error));
         } finally {
+            if (fileIdProbe) {
+                fileIdProbe.checked = false;
+            }
             button.disabled = false;
         }
     });

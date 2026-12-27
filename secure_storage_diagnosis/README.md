@@ -10,7 +10,7 @@ Administration settings → Secure Storage Diagnosis shows:
 
 - System status from the existing diagnosis checks: Nextcloud version, PHP version, End-to-End Encryption app state, and primary storage type as far as public APIs can show it.
 - Secure Storage suitability. Each requirement is met, a limitation, or unknown, with the reason and the next step. The storage app is not built yet, so the evaluation does not report a pass for it. A probe is not a scan, a durable write, or Storage Share acceptance.
-- Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, and the optional scanner HTTPS URL test result as a separate item. File-id replace is skipped.
+- Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, the optional file-ID replacement test, and the optional scanner HTTPS URL test result as a separate item.
 
 ## What it checks after install
 
@@ -32,11 +32,15 @@ Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` a
 
 ## File-id replace safety
 
-The dashboard and OCC skip file-id replace on every installed instance. `checks.file_id_replace` reports `ran: false`, `status: skipped`, and a reason. The ID and content outcomes are `null`, and suitability is **Unknown**. Running diagnosis again cannot establish support.
+The file-ID test is off by default. To run it once, select **Test file-ID replacement in private app data** before clicking **Run diagnosis**, or run `php occ secure_storage_diagnosis:run --file-id-probe`. The result is in `checks.file_id_replace`. A skipped check reports `ran: false` and `status: skipped`.
 
-The file-id check does not select an account, create a file, or perform cleanup. Leave any existing `SecureStorageDiagnosisProbe` file or folder alone: the name does not establish ownership. Nextcloud 34's public Files API writes and deletes by path. A move or replacement can change which file a path refers to between an ID check and a write or delete, even with random names.
+The test uses only the plugin’s private app-data directory. Nextcloud may initialize this directory on first use. A lock prevents overlapping tests. The file name is `secure_storage_diagnosis-<plugin version>-file-id-<32 random hex digits>.txt`. If a file or folder already occupies that path, the test fails without writing or deleting it. It never uses the old `SecureStorageDiagnosisProbe` path.
 
-For a local check, `make integration` creates a fresh, network-isolated Nextcloud container with disposable accounts. It verifies replacement bytes and file ID there and checks that diagnosis preserves existing files. It does not use the local pod or measure Storage Share behavior.
+The probe checks the original bytes and ID before replacing the file. It reads the result back, compares the bytes and ID, and removes only a file at the original path with the original ID and this run’s content. It verifies removal. A failure, including uncertain cleanup, displays a message and makes OCC exit 1 with its JSON report. If ownership is uncertain, the probe leaves the node alone. Inspect any reported residue; never delete a file based only on its name.
+
+Nextcloud 34 writes and deletes by path. Keeping this test in private app data excludes user edits, but a plugin lock cannot protect against out-of-band storage changes. Do not modify the app directory during a test. A successful result applies only to app data, not to user homes, durability, or Storage Share acceptance. User-home suitability stays **Unknown**.
+
+`make integration` exercises the probe in a fresh, network-isolated Nextcloud container with disposable accounts. It does not use the local pod.
 
 ## Package and local install
 

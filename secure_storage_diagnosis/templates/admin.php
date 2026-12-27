@@ -109,6 +109,10 @@ $statusLabel = static function (string $status): string {
             <input type="url" id="secure-storage-diagnosis-scanner" name="scannerUrl" placeholder="https://scanner.example:443/health" size="60">
         </p>
         <p>
+            <label for="secure-storage-diagnosis-scanner-token">Scanner bearer token</label><br>
+            <input type="password" id="secure-storage-diagnosis-scanner-token" name="scannerToken" autocomplete="off" size="60">
+        </p>
+        <p>
             <button type="button" id="secure-storage-diagnosis-run" class="primary">Run diagnosis</button>
         </p>
         <p id="secure-storage-diagnosis-status" class="hidden" role="status" aria-live="polite"></p>

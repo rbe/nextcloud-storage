@@ -72,6 +72,7 @@ class Dashboard {
                 'name' => 'scanner_https_443',
                 'configured' => $scannerConfigured,
                 'url' => $scannerConfigured ? $scannerUrl : null,
+                'authenticated' => $scannerConfigured ? (($scannerProbe['authenticated'] ?? false) === true) : null,
                 'reached' => $scannerConfigured ? (($scannerProbe['reached'] ?? false) === true) : null,
                 'ready' => $scannerConfigured ? (($scannerProbe['ready'] ?? false) === true) : null,
                 'http_success' => $scannerConfigured ? (($scannerProbe['http_success'] ?? false) === true) : null,
@@ -79,7 +80,7 @@ class Dashboard {
                 'error' => $scannerProbe['error'] ?? null,
                 'route_proven' => ($https443['scanner_route_proven'] ?? false) === true,
                 'note' => $scannerConfigured
-                    ? 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL. Connectivity is not scanner readiness and is not a scan.'
+                    ? 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. This is not a scan.'
                     : 'No scanner URL was given. The scanner HTTPS check was not run.',
             ],
             'outbound' => $outbound,

@@ -150,6 +150,7 @@ $httpFail = $evaluation->evaluate(
         'scanner_https_check' => [
             'configured' => true,
             'url' => 'https://scanner.example/',
+            'authenticated' => true,
             'reached' => true,
             'ready' => false,
             'http_success' => false,
@@ -161,6 +162,31 @@ $row = requirement($httpFail, 'scanner-route');
 expect_true(($row['status'] ?? '') === 'limitation', 'scanner HTTP 503 is not met');
 expect_true(str_contains((string)($row['reason'] ?? ''), 'does not prove scanner readiness'), 'scanner HTTP failure wording rejects readiness');
 expect_true(str_contains((string)($row['reason'] ?? ''), 'not a scan'), 'scanner wording says connectivity is not a scan');
+
+$http4xx = $evaluation->evaluate(
+    snapshotStatus([
+        'installed' => false,
+        'enabled' => false,
+        'state' => 'absent',
+        'folder_count' => 0,
+        'scan_complete' => true,
+    ]),
+    $instance,
+    ranResults([
+        'scanner_https_check' => [
+            'configured' => true,
+            'url' => 'https://scanner.example/',
+            'authenticated' => true,
+            'reached' => true,
+            'ready' => false,
+            'http_success' => false,
+            'status' => 404,
+        ],
+    ]),
+);
+$row = requirement($http4xx, 'scanner-route');
+expect_true(($row['status'] ?? '') === 'limitation', 'scanner HTTP 404 is not met');
+expect_true(str_contains((string)($row['reason'] ?? ''), 'HTTP 4xx counts as connectivity only'), 'scanner HTTP 4xx wording is connectivity only');
 
 $httpOk = $evaluation->evaluate(
     snapshotStatus([
@@ -175,6 +201,7 @@ $httpOk = $evaluation->evaluate(
         'scanner_https_check' => [
             'configured' => true,
             'url' => 'https://scanner.example/',
+            'authenticated' => true,
             'reached' => true,
             'ready' => true,
             'http_success' => true,
@@ -183,8 +210,32 @@ $httpOk = $evaluation->evaluate(
     ]),
 );
 $row = requirement($httpOk, 'scanner-route');
-expect_true(($row['status'] ?? '') === 'met', 'scanner HTTP 200 is met as connectivity');
+expect_true(($row['status'] ?? '') === 'met', 'scanner HTTP 200 is met as readiness');
+expect_true(str_contains((string)($row['reason'] ?? ''), 'HTTP 2xx counts as scanner readiness'), 'scanner HTTP 2xx wording names readiness');
 expect_true(str_contains((string)($row['reason'] ?? ''), 'not a scan verdict'), 'scanner success is still not a scan');
+
+$missingToken = $evaluation->evaluate(
+    snapshotStatus([
+        'installed' => false,
+        'enabled' => false,
+        'state' => 'absent',
+        'folder_count' => 0,
+        'scan_complete' => true,
+    ]),
+    $instance,
+    ranResults([
+        'scanner_https_check' => [
+            'configured' => true,
+            'url' => 'https://scanner.example/',
+            'authenticated' => false,
+            'reached' => false,
+            'ready' => false,
+            'error' => 'Scanner bearer token is required.',
+        ],
+    ]),
+);
+$row = requirement($missingToken, 'scanner-route');
+expect_true(($row['status'] ?? '') === 'unknown', 'scanner URL without a bearer token is unknown');
 
 final class FakeAppManager implements IAppManager {
     public function __construct(
@@ -334,10 +385,14 @@ final class FakeResponse implements IResponse {
 }
 
 final class FakeClient implements IClient {
+    /** @var list<array<string, mixed>> */
+    public array $calls = [];
+
     public function __construct(private array $statusByUrl) {
     }
 
     public function get(string $url, array $options = []) {
+        $this->calls[] = ['url' => $url, 'headers' => $options['headers'] ?? []];
         $status = $this->statusByUrl[$url] ?? 200;
         $body = str_contains($url, 'ipify') ? '{"ip":"203.0.113.10"}' : '';
         return new FakeResponse($status, $body);
@@ -353,25 +408,39 @@ final class FakeClientService implements IClientService {
     }
 }
 
+$exampleToken = 'example-scanner-token';
+$failClient = new FakeClient([
+    'https://scanner.example/' => 503,
+    'https://example.com/' => 200,
+    'http://example.com/' => 200,
+    'https://example.com:8443/' => 200,
+    'https://api.ipify.org?format=json' => 200,
+]);
 $outbound = new OutboundProbe(
-    new FakeClientService(new FakeClient([
-        'https://scanner.example/' => 503,
-        'https://example.com/' => 200,
-        'http://example.com/' => 200,
-        'https://example.com:8443/' => 200,
-        'https://api.ipify.org?format=json' => 200,
-    ])),
+    new FakeClientService($failClient),
     new FakeConfig(),
 );
-$scanFail = $outbound->run('https://scanner.example/');
+$scanFail = $outbound->run('https://scanner.example/', $exampleToken);
 $scanner = $scanFail['outbound_https_443']['scanner_probe'];
 expect_true(($scanner['reached'] ?? false) === true, 'HTTP 503 still counts as connectivity');
 expect_true(($scanner['ready'] ?? true) === false, 'HTTP 503 is not scanner readiness');
 expect_true(($scanFail['outbound_https_443']['scanner_route_proven'] ?? true) === false, 'HTTP 503 does not prove the scanner route');
+expect_true(!str_contains(json_encode($scanFail), $exampleToken), 'scanner token is not written into the diagnosis report');
 
-$outboundOk = new OutboundProbe(
+$client4xx = new FakeClient([
+    'https://scanner.example/' => 404,
+    'https://example.com/' => 200,
+    'http://example.com/' => 200,
+    'https://example.com:8443/' => 200,
+    'https://api.ipify.org?format=json' => 200,
+]);
+$outbound4xx = new OutboundProbe(new FakeClientService($client4xx), new FakeConfig());
+$scan4xx = $outbound4xx->run('https://scanner.example/', $exampleToken);
+expect_true(($scan4xx['outbound_https_443']['scanner_probe']['reached'] ?? false) === true, 'HTTP 404 counts as connectivity');
+expect_true(($scan4xx['outbound_https_443']['scanner_probe']['ready'] ?? true) === false, 'HTTP 404 is not scanner readiness');
+
+$missingTokenProbe = new OutboundProbe(
     new FakeClientService(new FakeClient([
-        'https://scanner.example/' => 200,
         'https://example.com/' => 200,
         'http://example.com/' => 200,
         'https://example.com:8443/' => 200,
@@ -379,9 +448,34 @@ $outboundOk = new OutboundProbe(
     ])),
     new FakeConfig(),
 );
-$scanOk = $outboundOk->run('https://scanner.example/');
+$scanNoToken = $missingTokenProbe->run('https://scanner.example/');
+expect_true(($scanNoToken['outbound_https_443']['scanner_probe']['authenticated'] ?? true) === false, 'scanner probe without a token is not authenticated');
+expect_true(($scanNoToken['outbound_https_443']['scanner_probe']['ready'] ?? true) === false, 'scanner probe without a token is not ready');
+
+$okClient = new FakeClient([
+    'https://scanner.example/' => 200,
+    'https://example.com/' => 200,
+    'http://example.com/' => 200,
+    'https://example.com:8443/' => 200,
+    'https://api.ipify.org?format=json' => 200,
+]);
+$outboundOk = new OutboundProbe(
+    new FakeClientService($okClient),
+    new FakeConfig(),
+);
+$scanOk = $outboundOk->run('https://scanner.example/', $exampleToken);
 expect_true(($scanOk['outbound_https_443']['scanner_probe']['ready'] ?? false) === true, 'HTTP 200 marks scanner URL ready');
+expect_true(($scanOk['outbound_https_443']['scanner_probe']['authenticated'] ?? false) === true, 'scanner probe with a token is authenticated');
 expect_true(str_contains((string)$scanOk['outbound_https_443']['note'], 'not a scan'), 'outbound note says connectivity is not a scan');
+$scannerCall = null;
+foreach ($okClient->calls as $call) {
+    if (($call['url'] ?? '') === 'https://scanner.example/') {
+        $scannerCall = $call;
+    }
+}
+expect_true(is_array($scannerCall), 'authenticated scanner probe sends a request');
+expect_true(($scannerCall['headers']['Authorization'] ?? '') === 'Bearer ' . $exampleToken, 'scanner probe sends a bearer token');
+expect_true(!str_contains(json_encode($scanOk), $exampleToken), 'successful scanner report does not contain the token');
 
 if ($failures > 0) {
     fwrite(STDERR, "php tests failed: $failures\n");

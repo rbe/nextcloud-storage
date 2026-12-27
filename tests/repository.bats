@@ -57,7 +57,7 @@
   grep -F "'scanner_https_url'" secure_storage_diagnosis/lib/Service/Dashboard.php
   grep -F "'scanner_https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php
   grep -F 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL.' secure_storage_diagnosis/lib/Service/Dashboard.php
-  grep -F 'Connectivity is not scanner readiness and is not a scan.' secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F 'HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. This is not a scan.' secure_storage_diagnosis/lib/Service/Dashboard.php
   grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php
 }
 
@@ -93,6 +93,16 @@
 @test "integration is an executable packaging and diagnosis entry" {
   grep -F 'INTEGRATION_CMD = sh ./scripts/run-integration.sh' Makefile
   if grep -F 'INTEGRATION_CMD = true' Makefile; then
+    return 1
+  fi
+}
+
+@test "the scanner probe uses a bearer token and does not treat HTTP 4xx as readiness" {
+  grep -F 'secure-storage-diagnosis-scanner-token' secure_storage_diagnosis/templates/admin.php
+  grep -F 'type="password"' secure_storage_diagnosis/templates/admin.php
+  grep -F 'SCANNER_TOKEN' Makefile
+  grep -F 'HTTP 4xx counts as connectivity only' secure_storage_diagnosis/lib/Service/OutboundProbe.php
+  if grep -F 'example-scanner-token' secure_storage_diagnosis/lib/Service/OutboundProbe.php; then
     return 1
   fi
 }

@@ -146,7 +146,7 @@ diagnosis-enable: pod-status ## Enable an already copied Secure Storage Diagnosi
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
 
 diagnosis-run: pod-status ## Run Secure Storage Diagnosis on the local pod
-	podman exec -u www-data $(CONTAINER_NAME) php occ $(APP_ID):run --user=$(NEXTCLOUD_ADMIN_USER) $(if $(SCANNER_URL),--scanner-url=$(SCANNER_URL),)
+	podman exec -u www-data --env SCANNER_TOKEN $(CONTAINER_NAME) php occ $(APP_ID):run --user=$(NEXTCLOUD_ADMIN_USER) $(if $(SCANNER_URL),--scanner-url=$(SCANNER_URL),)
 
 # r-review names make ci-log. r-github-pipeline is not installed, because
 # this repository does not publish through GitHub. check-docs still

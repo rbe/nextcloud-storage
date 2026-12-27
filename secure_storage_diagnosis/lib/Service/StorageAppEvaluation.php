@@ -346,7 +346,7 @@ class StorageAppEvaluation {
                 'ADR-2026-12-27-kxf',
                 'unknown',
                 'The scanner HTTPS check has not run.',
-                'Give the user scanner HTTPS URL on port 443 and run diagnosis.',
+                'Give the user scanner HTTPS URL on port 443 and the bearer token, then run diagnosis.',
             );
         }
 
@@ -358,29 +358,44 @@ class StorageAppEvaluation {
                 'ADR-2026-12-27-kxf',
                 'unknown',
                 'No scanner URL was given. A generic HTTPS 443 probe does not prove the scanner route, and this is not a scan.',
-                'Enter the user scanner HTTPS URL on port 443 and run diagnosis on the Storage Share.',
+                'Enter the user scanner HTTPS URL on port 443 and the bearer token, then run diagnosis on the Storage Share.',
             );
         }
 
         $url = is_string($scanner['url'] ?? null) ? $scanner['url'] : 'the scanner URL';
         $status = $scanner['status'] ?? null;
         $reached = ($scanner['reached'] ?? false) === true;
-        $httpSuccess = ($scanner['http_success'] ?? false) === true
-            || ($scanner['ready'] ?? false) === true
+        $authenticated = ($scanner['authenticated'] ?? false) === true;
+        $ready = ($scanner['ready'] ?? false) === true
+            || (($scanner['http_success'] ?? false) === true)
             || (is_int($status) && $status >= 200 && $status < 300);
-        if ($reached && $httpSuccess) {
+        if (!$authenticated) {
+            $error = is_string($scanner['error'] ?? null) ? $scanner['error'] : 'Scanner bearer token is required.';
+            return $this->row(
+                'scanner-route',
+                'Scanner HTTPS URL on port 443',
+                'ADR-2026-12-27-kxf',
+                'unknown',
+                $error . ' The scanner probe must authenticate. This is not a scan.',
+                'Enter the scanner bearer token and run diagnosis again. Do not treat this probe as a scan.',
+            );
+        }
+        if ($reached && $ready) {
             return $this->row(
                 'scanner-route',
                 'Scanner HTTPS URL on port 443',
                 'ADR-2026-12-27-kxf',
                 'met',
-                'The scanner URL ' . $url . ' answered'
+                'The authenticated scanner URL ' . $url . ' answered'
                     . ($status !== null ? ' with HTTP ' . $status : '')
-                    . '. Connectivity is not scanner readiness of a scan backend, and this is not a scan verdict. Installing a plugin does not prove the route.',
-                'Run the same scanner URL check on the Storage Share. Do not treat this probe as a scan.',
+                    . '. HTTP 2xx counts as scanner readiness. This is not a scan verdict. Installing a plugin does not prove the route.',
+                'Run the same authenticated scanner URL check on the Storage Share. Do not treat this probe as a scan.',
             );
         }
         if ($reached) {
+            $statusClass = is_int($status) && $status >= 400 && $status < 500
+                ? 'HTTP 4xx counts as connectivity only, not readiness.'
+                : 'An HTTP failure does not prove scanner readiness.';
             return $this->row(
                 'scanner-route',
                 'Scanner HTTPS URL on port 443',
@@ -388,7 +403,7 @@ class StorageAppEvaluation {
                 'limitation',
                 'The scanner URL ' . $url . ' was reached'
                     . ($status !== null ? ' with HTTP ' . $status : '')
-                    . '. An HTTP failure does not prove scanner readiness. Connectivity is not a scan.',
+                    . '. ' . $statusClass . ' Connectivity is not a scan.',
                 'Fix the scanner HTTPS 443 endpoint, then run diagnosis again. A failed route is a scan problem, not an infection.',
             );
         }

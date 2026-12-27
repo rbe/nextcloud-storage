@@ -16,7 +16,7 @@ Administration settings → Secure Storage Diagnosis shows:
 
 From inside the instance, as an administrator:
 
-- Outbound HTTPS on port 443, including an optional scanner URL. Connectivity is not scanner readiness, an HTTP failure does not prove readiness, and a probe is not a scan.
+- Outbound HTTPS on port 443, including an optional scanner URL. The scanner probe authenticates with a bearer token. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. A probe is not a scan. The token is not logged or shown.
 - Whether the End-to-End Encryption app is absent, installed and disabled, or enabled, and E2EE folder locations from the public Files API `isEncrypted()` flag on folders. An incomplete or failed folder scan is unknown.
 - Primary storage type as far as public APIs can show it: object-store system config, home storage id, mount type, and mount provider.
 - Outbound filtering as far as requests from the instance can show it: HTTPS 443, HTTP 80, and HTTPS 8443.
@@ -29,11 +29,11 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
-Or `php occ secure_storage_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed.
+Or `php occ secure_storage_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs or on the dashboard after the run.
 
 ## Package and local install
 
-From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
 
 ## Limits
 

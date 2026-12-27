@@ -1,6 +1,7 @@
 (function () {
     const button = document.getElementById('secure-storage-diagnosis-run');
     const input = document.getElementById('secure-storage-diagnosis-scanner');
+    const tokenInput = document.getElementById('secure-storage-diagnosis-scanner-token');
     const status = document.getElementById('secure-storage-diagnosis-status');
     const httpsCheck = document.getElementById('secure-storage-diagnosis-https-check');
     const instanceUrl = document.getElementById('secure-storage-diagnosis-instance-url');
@@ -10,7 +11,7 @@
     const fileIdNode = document.getElementById('secure-storage-diagnosis-file-id');
     const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
     const requirementsNode = document.getElementById('secure-storage-diagnosis-requirements');
-    if (!button || !input || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
+    if (!button || !input || !tokenInput || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
         return;
     }
 
@@ -133,7 +134,7 @@
             } else if (scanner.reached === true) {
                 scannerReached = 'Reached, not ready';
             }
-            scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '') + '. Connectivity is not a scan.';
+            scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '') + '. HTTP 2xx is readiness. HTTP 4xx is connectivity only. This is not a scan.';
         } else {
             scannerCheck.textContent = 'Not run. No scanner URL was given.';
         }
@@ -155,6 +156,7 @@
                 },
                 body: JSON.stringify({
                     scannerUrl: input.value.trim(),
+                    scannerToken: tokenInput.value,
                 }),
             });
             const data = await response.json();

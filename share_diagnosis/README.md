@@ -37,6 +37,17 @@ make dist
 
 That writes `build/share_diagnosis-<version>.tar.gz`. The archive contains one top-level folder named `share_diagnosis`.
 
+## Install on the local pod
+
+Start the local Nextcloud pod, then install and enable the app:
+
+```
+make pod-up
+make diagnosis-install
+```
+
+`make diagnosis-install` builds the archive, copies it into the local pod, and enables the app. `make diagnosis-enable` enables an already copied app.
+
 ## Limits
 
 This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step.

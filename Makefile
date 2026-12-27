@@ -11,7 +11,7 @@ HOST_PORT ?= 8081
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
 
-.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status
+.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable
 
 # Build an installable Nextcloud app archive.
 # The archive contains one top-level folder named share_diagnosis.
@@ -95,3 +95,16 @@ pod-status:
 	echo "Nextcloud $$nc_version on PHP $$php_version is answering at http://127.0.0.1:$(HOST_PORT)/"; \
 	cat /tmp/nextcloud-local-status.json; \
 	echo
+
+# Build the archive, copy it into the local pod, and enable Share Diagnosis.
+diagnosis-install: dist pod-status
+	podman cp $(ARCHIVE) $(CONTAINER_NAME):/tmp/$(APP_ID)-$(VERSION).tar.gz
+	podman exec $(CONTAINER_NAME) rm -rf /var/www/html/custom_apps/$(APP_ID)
+	podman exec $(CONTAINER_NAME) tar -C /var/www/html/custom_apps -xzf /tmp/$(APP_ID)-$(VERSION).tar.gz
+	podman exec $(CONTAINER_NAME) chown -R www-data:www-data /var/www/html/custom_apps/$(APP_ID)
+	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
+	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
+
+diagnosis-enable: pod-status
+	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
+	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"

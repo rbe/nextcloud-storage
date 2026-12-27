@@ -26,4 +26,12 @@ The storage app is not in this repository yet. The storage brief is not ready to
 
 Build an installable archive with `make dist`. The archive is written to `build/share_diagnosis-<version>.tar.gz`.
 
+Install and enable it on the local pod:
+
+```
+make diagnosis-install
+```
+
+`make diagnosis-install` builds the archive, copies it into the local pod, and enables the app. `make diagnosis-enable` enables an already copied app.
+
 See `share_diagnosis/README.md`.

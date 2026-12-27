@@ -24,7 +24,7 @@ $statusLabel = static function (string $status): string {
     <p class="settings-hint">
         This dashboard shows system status, Secure Storage suitability, and diagnosis test results.
         This app is not the storage app.
-        A generic HTTPS 443 probe does not prove the scanner route, and a probe is not a scan.
+        A generic HTTPS 443 probe does not prove the scanner route. Connectivity is not scanner readiness, and a probe is not a scan.
     </p>
 
     <section id="secure-storage-diagnosis-system-status" class="secure-storage-diagnosis-panel">
@@ -36,7 +36,22 @@ $statusLabel = static function (string $status): string {
             <dd id="secure-storage-diagnosis-php-version"><?php p((string)($system['php_version'] ?? '')); ?></dd>
             <dt>End-to-End Encryption</dt>
             <dd id="secure-storage-diagnosis-e2ee">
-                <?php p(!empty($e2ee['enabled']) ? 'Enabled' : 'Not enabled'); ?>
+                <?php
+                $e2eeState = (string)($e2ee['state'] ?? '');
+                if ($e2eeState === '') {
+                    $e2eeState = !empty($e2ee['enabled']) ? 'enabled' : (!empty($e2ee['installed']) ? 'disabled' : 'absent');
+                }
+                $e2eeLabel = match ($e2eeState) {
+                    'enabled' => 'Enabled',
+                    'disabled' => 'Installed and disabled',
+                    'absent' => 'Not installed',
+                    default => 'Unknown',
+                };
+                if (array_key_exists('scan_complete', $e2ee) && $e2ee['scan_complete'] !== true) {
+                    $e2eeLabel .= '; folder scan incomplete';
+                }
+                p($e2eeLabel);
+                ?>
             </dd>
             <dt>Primary storage</dt>
             <dd id="secure-storage-diagnosis-storage"><?php p((string)($storage['storage_label'] ?? 'Unknown storage')); ?></dd>
@@ -92,6 +107,10 @@ $statusLabel = static function (string $status): string {
         <p>
             <label for="secure-storage-diagnosis-scanner">Scanner URL (HTTPS, port 443)</label><br>
             <input type="url" id="secure-storage-diagnosis-scanner" name="scannerUrl" placeholder="https://scanner.example:443/health" size="60">
+        </p>
+        <p>
+            <label for="secure-storage-diagnosis-scanner-token">Scanner bearer token</label><br>
+            <input type="password" id="secure-storage-diagnosis-scanner-token" name="scannerToken" autocomplete="off" size="60">
         </p>
         <p>
             <button type="button" id="secure-storage-diagnosis-run" class="primary">Run diagnosis</button>

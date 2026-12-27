@@ -30,9 +30,9 @@ class DiagnosisRunner {
     /**
      * @return array<string, mixed>
      */
-    public function run(?string $scannerUrl = null, ?string $userId = null): array {
+    public function run(?string $scannerUrl = null, ?string $userId = null, ?string $scannerToken = null): array {
         $checks = [
-            'outbound' => $this->outboundProbe->run($scannerUrl),
+            'outbound' => $this->outboundProbe->run($scannerUrl, $scannerToken),
             'e2ee' => $this->e2eeProbe->run(),
             'primary_storage' => $this->storageProbe->run($userId),
             'file_id_replace' => $this->fileIdProbe->run($userId),

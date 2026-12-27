@@ -8,4 +8,6 @@ Secure Storage Diagnosis is the separate admin diagnosis app in `secure_storage_
 
 Settled rules are in `docs/adr/`. Open work is in `docs/roadmap/`. Terms are in `docs/glossary.md`.
 
-See `secure_storage_diagnosis/README.md` for the dashboard and what the diagnosis app checks after install.
+See `secure_storage_diagnosis/README.md` for the dashboard, what the diagnosis app checks after install, and the local versus hosted limits.
+
+`make build` writes the installable archive and checks `appinfo/info.xml` against the official Nextcloud App Store schema. `make integration` repeats that packaging check. A local archive is not a Hetzner install.

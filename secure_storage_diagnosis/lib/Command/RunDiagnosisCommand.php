@@ -20,17 +20,24 @@ class RunDiagnosisCommand extends Command {
     protected function configure(): void {
         $this
             ->setName('secure_storage_diagnosis:run')
-            ->setDescription('Run Storage Share diagnosis checks from inside this instance')
+            ->setDescription('Run Storage Share diagnosis checks from inside this instance. Connectivity is not a scan.')
             ->addOption('scanner-url', null, InputOption::VALUE_REQUIRED, 'HTTPS scanner URL on port 443')
+            ->addOption('scanner-token', null, InputOption::VALUE_REQUIRED, 'Bearer token for the scanner probe. Prefer SCANNER_TOKEN so the token is not placed on the command line.')
             ->addOption('user', null, InputOption::VALUE_REQUIRED, 'User id for the file-id replace probe');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int {
         $scannerUrl = $input->getOption('scanner-url');
         $userId = $input->getOption('user');
+        $scannerToken = $input->getOption('scanner-token');
+        if (!is_string($scannerToken) || $scannerToken === '') {
+            $fromEnv = getenv('SCANNER_TOKEN');
+            $scannerToken = is_string($fromEnv) ? $fromEnv : null;
+        }
         $report = $this->diagnosisRunner->run(
             is_string($scannerUrl) ? $scannerUrl : null,
             is_string($userId) ? $userId : null,
+            is_string($scannerToken) ? $scannerToken : null,
         );
         $output->writeln(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
         return 0;

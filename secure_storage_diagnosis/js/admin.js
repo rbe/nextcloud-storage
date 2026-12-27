@@ -1,6 +1,7 @@
 (function () {
     const button = document.getElementById('secure-storage-diagnosis-run');
     const input = document.getElementById('secure-storage-diagnosis-scanner');
+    const tokenInput = document.getElementById('secure-storage-diagnosis-scanner-token');
     const status = document.getElementById('secure-storage-diagnosis-status');
     const httpsCheck = document.getElementById('secure-storage-diagnosis-https-check');
     const instanceUrl = document.getElementById('secure-storage-diagnosis-instance-url');
@@ -10,7 +11,7 @@
     const fileIdNode = document.getElementById('secure-storage-diagnosis-file-id');
     const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
     const requirementsNode = document.getElementById('secure-storage-diagnosis-requirements');
-    if (!button || !input || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
+    if (!button || !input || !tokenInput || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
         return;
     }
 
@@ -66,8 +67,10 @@
             return text(fileId && fileId.error, 'Not run.');
         }
         const kept = fileId.replace_kept_file_id === true ? 'kept' : 'did not keep';
+        const bytes = fileId.content_updated === true ? 'changed bytes' : 'bytes unchanged';
         return kept + ' file id ' + text(fileId.file_id_after_create, 'unknown')
-            + ' after replace (id after replace ' + text(fileId.file_id_after_replace, 'unknown') + ')';
+            + ' after replace (id after replace ' + text(fileId.file_id_after_replace, 'unknown')
+            + '; ' + bytes + ')';
     }
 
     function renderDashboard(dashboard) {
@@ -89,7 +92,18 @@
             php.textContent = text(system.php_version, '');
         }
         if (e2eeNode) {
-            e2eeNode.textContent = e2ee.enabled ? 'Enabled' : 'Not enabled';
+            let e2eeLabel = 'Unknown';
+            if (e2ee.state === 'enabled' || e2ee.enabled) {
+                e2eeLabel = 'Enabled';
+            } else if (e2ee.state === 'disabled' || e2ee.installed) {
+                e2eeLabel = 'Installed and disabled';
+            } else if (e2ee.state === 'absent' || e2ee.installed === false) {
+                e2eeLabel = 'Not installed';
+            }
+            if (e2ee.scan_complete === false) {
+                e2eeLabel += '; folder scan incomplete';
+            }
+            e2eeNode.textContent = e2eeLabel;
         }
         if (storageNode) {
             storageNode.textContent = text(storage.storage_label, 'Unknown storage');
@@ -114,8 +128,13 @@
         const scanner = tests.scanner_https_check || {};
         scannerUrlNode.textContent = text(tests.scanner_https_url || scanner.url, 'Not given.');
         if (scanner.configured === true) {
-            const scannerReached = scanner.reached === true ? 'Reached' : 'Not reached';
-            scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '');
+            let scannerReached = 'Not reached';
+            if (scanner.ready === true) {
+                scannerReached = 'Ready';
+            } else if (scanner.reached === true) {
+                scannerReached = 'Reached, not ready';
+            }
+            scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '') + '. HTTP 2xx is readiness. HTTP 4xx is connectivity only. This is not a scan.';
         } else {
             scannerCheck.textContent = 'Not run. No scanner URL was given.';
         }
@@ -137,6 +156,7 @@
                 },
                 body: JSON.stringify({
                     scannerUrl: input.value.trim(),
+                    scannerToken: tokenInput.value,
                 }),
             });
             const data = await response.json();

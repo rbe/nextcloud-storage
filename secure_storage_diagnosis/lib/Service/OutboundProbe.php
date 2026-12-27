@@ -10,6 +10,7 @@ use OCP\IConfig;
 class OutboundProbe {
     private const TIMEOUT_SECONDS = 10;
     private const ADDRESS_SAMPLES = 3;
+    private const MAX_TOKEN_LENGTH = 2048;
     private const HTTPS_443_URL = 'https://example.com/';
     private const HTTP_80_URL = 'http://example.com/';
     private const HTTPS_8443_URL = 'https://example.com:8443/';
@@ -24,16 +25,17 @@ class OutboundProbe {
     /**
      * @return array<string, mixed>
      */
-    public function run(?string $scannerUrl): array {
+    public function run(?string $scannerUrl, ?string $scannerToken = null): array {
         $https443 = $this->request('https_443', self::HTTPS_443_URL);
         $http80 = $this->request('http_80', self::HTTP_80_URL);
         $https8443 = $this->request('https_8443', self::HTTPS_8443_URL);
-        $scanner = $this->probeScanner($scannerUrl);
+        $scanner = $this->probeScanner($scannerUrl, $scannerToken);
         $addresses = $this->sampleOutboundAddresses();
 
         $https443Ok = $https443['reached'] === true;
         $scannerConfigured = $scanner['configured'] === true;
         $scannerReached = $scanner['reached'] === true;
+        $scannerReady = $scannerConfigured && (($scanner['ready'] ?? false) === true);
 
         return [
             'allow_local_remote_servers' => $this->config->getSystemValueBool('allow_local_remote_servers', false),
@@ -42,9 +44,10 @@ class OutboundProbe {
                 'scanner_probe' => $scanner,
                 'generic_https_443_reached' => $https443Ok,
                 'scanner_https_443_reached' => $scannerConfigured ? $scannerReached : null,
-                'scanner_route_proven' => $scannerConfigured && $scannerReached,
+                'scanner_https_443_ready' => $scannerConfigured ? $scannerReady : null,
+                'scanner_route_proven' => $scannerReady,
                 'note' => $scannerConfigured
-                    ? 'A response from the scanner URL on HTTPS 443 proves that route from this instance. Installing this app does not by itself prove the route.'
+                    ? 'The scanner probe authenticates with a bearer token. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. This is not a scan. Installing this app does not prove the route.'
                     : 'No scanner URL was given. The generic HTTPS 443 probe does not prove the route to the user scanner.',
             ],
             'outbound_filtering' => [
@@ -63,13 +66,17 @@ class OutboundProbe {
     /**
      * @return array<string, mixed>
      */
-    private function probeScanner(?string $scannerUrl): array {
+    private function probeScanner(?string $scannerUrl, ?string $scannerToken): array {
         $scannerUrl = $scannerUrl !== null ? trim($scannerUrl) : '';
+        $scannerToken = $scannerToken !== null ? trim($scannerToken) : '';
         if ($scannerUrl === '') {
             return [
                 'configured' => false,
                 'url' => null,
+                'authenticated' => false,
                 'reached' => false,
+                'ready' => false,
+                'http_success' => false,
                 'note' => 'Scanner URL not provided.',
             ];
         }
@@ -79,14 +86,37 @@ class OutboundProbe {
             return [
                 'configured' => true,
                 'url' => $scannerUrl,
+                'authenticated' => false,
                 'reached' => false,
+                'ready' => false,
+                'http_success' => false,
                 'error' => $validation,
             ];
         }
 
-        $result = $this->request('scanner_https_443', $scannerUrl);
+        $tokenError = $this->validateScannerToken($scannerToken);
+        if ($tokenError !== null) {
+            return [
+                'configured' => true,
+                'url' => $scannerUrl,
+                'authenticated' => false,
+                'reached' => false,
+                'ready' => false,
+                'http_success' => false,
+                'error' => $tokenError,
+                'note' => 'The scanner probe requires a bearer token. This is not a scan.',
+            ];
+        }
+
+        $result = $this->request('scanner_https_443', $scannerUrl, [
+            'Authorization' => 'Bearer ' . $scannerToken,
+        ], $scannerToken);
+        $status = isset($result['status']) && is_int($result['status']) ? $result['status'] : null;
         $result['configured'] = true;
         $result['url'] = $scannerUrl;
+        $result['authenticated'] = true;
+        $result['ready'] = ($result['reached'] === true) && $status !== null && $status >= 200 && $status < 300;
+        $result['note'] = 'HTTP 2xx counts as scanner readiness. HTTP 4xx counts as connectivity only. This is not a scan.';
         return $result;
     }
 
@@ -101,6 +131,19 @@ class OutboundProbe {
         $port = $parts['port'] ?? 443;
         if ((int)$port !== 443) {
             return 'Scanner URL must use port 443.';
+        }
+        return null;
+    }
+
+    private function validateScannerToken(string $token): ?string {
+        if ($token === '') {
+            return 'Scanner bearer token is required.';
+        }
+        if (strlen($token) > self::MAX_TOKEN_LENGTH) {
+            return 'Scanner bearer token is too long.';
+        }
+        if (preg_match('/[\r\n]/', $token) === 1) {
+            return 'Scanner bearer token is not valid.';
         }
         return null;
     }
@@ -142,11 +185,19 @@ class OutboundProbe {
     }
 
     /**
+     * @param array<string, string> $extraHeaders
      * @return array<string, mixed>
      */
-    private function request(string $name, string $url): array {
+    private function request(string $name, string $url, array $extraHeaders = [], ?string $secret = null): array {
         $client = $this->clientService->newClient();
         $started = microtime(true);
+        $headers = [
+            'User-Agent' => 'secure_storage_diagnosis/0.1.0',
+            'Accept' => '*/*',
+        ];
+        foreach ($extraHeaders as $header => $value) {
+            $headers[$header] = $value;
+        }
         try {
             $response = $client->get($url, [
                 'timeout' => self::TIMEOUT_SECONDS,
@@ -156,16 +207,15 @@ class OutboundProbe {
                     'max' => 3,
                     'protocols' => str_starts_with($url, 'https://') ? ['https'] : ['http', 'https'],
                 ],
-                'headers' => [
-                    'User-Agent' => 'secure_storage_diagnosis/0.1.0',
-                    'Accept' => '*/*',
-                ],
+                'headers' => $headers,
             ]);
+            $status = $response->getStatusCode();
             $result = [
                 'name' => $name,
                 'url' => $url,
                 'reached' => true,
-                'status' => $response->getStatusCode(),
+                'status' => $status,
+                'http_success' => $status >= 200 && $status < 300,
                 'elapsed_ms' => (int)round((microtime(true) - $started) * 1000),
             ];
             if (str_starts_with($name, 'address_sample_')) {
@@ -181,9 +231,17 @@ class OutboundProbe {
                 'name' => $name,
                 'url' => $url,
                 'reached' => false,
+                'http_success' => false,
                 'elapsed_ms' => (int)round((microtime(true) - $started) * 1000),
-                'error' => $e->getMessage(),
+                'error' => $this->redactSecret($e->getMessage(), $secret),
             ];
         }
+    }
+
+    private function redactSecret(string $message, ?string $secret): string {
+        if ($secret === null || $secret === '') {
+            return $message;
+        }
+        return str_replace($secret, '[redacted]', $message);
     }
 }

@@ -2,13 +2,15 @@
     const button = document.getElementById('secure-storage-diagnosis-run');
     const input = document.getElementById('secure-storage-diagnosis-scanner');
     const status = document.getElementById('secure-storage-diagnosis-status');
-    const testList = document.getElementById('secure-storage-diagnosis-test-list');
     const httpsCheck = document.getElementById('secure-storage-diagnosis-https-check');
     const instanceUrl = document.getElementById('secure-storage-diagnosis-instance-url');
     const httpsUrl = document.getElementById('secure-storage-diagnosis-https-url');
     const scannerUrlNode = document.getElementById('secure-storage-diagnosis-scanner-url');
     const scannerCheck = document.getElementById('secure-storage-diagnosis-scanner-check');
-    if (!button || !input || !status || !testList || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck) {
+    const fileIdNode = document.getElementById('secure-storage-diagnosis-file-id');
+    const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
+    const requirementsNode = document.getElementById('secure-storage-diagnosis-requirements');
+    if (!button || !input || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
         return;
     }
 
@@ -17,6 +19,55 @@
             return fallback;
         }
         return String(value);
+    }
+
+    function statusLabel(value) {
+        if (value === 'met') {
+            return 'Met';
+        }
+        if (value === 'limitation') {
+            return 'Limitation';
+        }
+        return 'Unknown';
+    }
+
+    function renderRequirements(requirements) {
+        requirementsNode.replaceChildren();
+        (requirements || []).forEach(function (requirement) {
+            const item = document.createElement('li');
+            item.className = 'secure-storage-diagnosis-requirement';
+
+            const head = document.createElement('div');
+            head.className = 'secure-storage-diagnosis-requirement-head';
+            const title = document.createElement('strong');
+            title.textContent = text(requirement.title, '');
+            const badge = document.createElement('span');
+            const statusValue = text(requirement.status, 'unknown');
+            badge.className = 'secure-storage-diagnosis-status secure-storage-diagnosis-status-' + statusValue;
+            badge.textContent = statusLabel(statusValue);
+            head.appendChild(title);
+            head.appendChild(badge);
+
+            const reason = document.createElement('p');
+            reason.textContent = text(requirement.reason, '');
+            const next = document.createElement('p');
+            next.className = 'settings-hint';
+            next.textContent = 'Next step: ' + text(requirement.next_step, '');
+
+            item.appendChild(head);
+            item.appendChild(reason);
+            item.appendChild(next);
+            requirementsNode.appendChild(item);
+        });
+    }
+
+    function fileIdText(fileId) {
+        if (!fileId || fileId.ran !== true) {
+            return text(fileId && fileId.error, 'Not run.');
+        }
+        const kept = fileId.replace_kept_file_id === true ? 'kept' : 'did not keep';
+        return kept + ' file id ' + text(fileId.file_id_after_create, 'unknown')
+            + ' after replace (id after replace ' + text(fileId.file_id_after_replace, 'unknown') + ')';
     }
 
     function renderDashboard(dashboard) {
@@ -31,7 +82,6 @@
         const php = document.getElementById('secure-storage-diagnosis-php-version');
         const e2eeNode = document.getElementById('secure-storage-diagnosis-e2ee');
         const storageNode = document.getElementById('secure-storage-diagnosis-storage');
-        const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
         if (nc) {
             nc.textContent = text(system.nextcloud_version, '');
         }
@@ -39,14 +89,13 @@
             php.textContent = text(system.php_version, '');
         }
         if (e2eeNode) {
-            e2eeNode.textContent = e2ee.enabled ? ('enabled' + (e2ee.version ? ' (' + e2ee.version + ')' : '')) : 'not enabled';
+            e2eeNode.textContent = e2ee.enabled ? 'Enabled' : 'Not enabled';
         }
         if (storageNode) {
-            storageNode.textContent = text(storage.inferred_primary_storage, 'unknown');
+            storageNode.textContent = text(storage.storage_label, 'Unknown storage');
         }
-        if (evaluationNode) {
-            evaluationNode.textContent = text(evaluation.summary, 'The storage app is not built yet. This dashboard does not report a pass for it.');
-        }
+        evaluationNode.textContent = text(evaluation.summary, 'The storage app is not built yet. This dashboard does not report a pass for it.');
+        renderRequirements(evaluation.requirements || []);
         instanceUrl.textContent = text(urls.reached_at || tests.instance_url, 'unknown');
         httpsUrl.textContent = text(urls.https_url || tests.https_url, 'This instance is not reached over HTTPS.');
 
@@ -54,37 +103,23 @@
             httpsCheck.textContent = 'Not run yet.';
             scannerUrlNode.textContent = 'Not given.';
             scannerCheck.textContent = 'Not run yet.';
+            fileIdNode.textContent = 'Not run yet.';
             return;
         }
 
         const check = tests.https_check || {};
-        const reached = check.reached === true ? 'reached' : 'not reached';
+        const reached = check.reached === true ? 'Reached' : 'Not reached';
         httpsCheck.textContent = reached + (check.status ? ' (HTTP ' + check.status + ')' : '') + (check.url ? ' at ' + check.url : '');
 
         const scanner = tests.scanner_https_check || {};
         scannerUrlNode.textContent = text(tests.scanner_https_url || scanner.url, 'Not given.');
         if (scanner.configured === true) {
-            const scannerReached = scanner.reached === true ? 'reached' : 'not reached';
+            const scannerReached = scanner.reached === true ? 'Reached' : 'Not reached';
             scannerCheck.textContent = scannerReached + (scanner.status ? ' (HTTP ' + scanner.status + ')' : '') + (scanner.url ? ' at ' + scanner.url : '');
         } else {
             scannerCheck.textContent = 'Not run. No scanner URL was given.';
         }
-
-        testList.replaceChildren();
-        const rows = [
-            ['Instance URL', text(tests.instance_url, 'unknown')],
-            ['HTTPS URL', text(tests.https_url, 'This instance is not reached over HTTPS.')],
-            ['HTTPS check', httpsCheck.textContent],
-            ['Scanner HTTPS URL', scannerUrlNode.textContent],
-            ['Scanner HTTPS check', scannerCheck.textContent],
-            ['File-id replace', tests.file_id_replace && tests.file_id_replace.replace_kept_file_id === true ? 'kept the file id' : text(tests.file_id_replace && tests.file_id_replace.error, 'did not keep the file id')],
-        ];
-        rows.forEach(function (row) {
-            const item = document.createElement('li');
-            item.textContent = row[0] + ': ' + row[1];
-            testList.appendChild(item);
-        });
-        testList.classList.remove('hidden');
+        fileIdNode.textContent = fileIdText(tests.file_id_replace);
     }
 
     button.addEventListener('click', async function () {

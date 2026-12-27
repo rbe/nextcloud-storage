@@ -1,16 +1,64 @@
 .secure-storage-diagnosis-panel {
-    margin: 1.25rem 0;
-    padding: 0.75rem 0;
+    margin: 1rem 0 1.25rem;
+    padding: 0.75rem 0 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.secure-storage-diagnosis-panel h3 {
+    margin-bottom: 0.5rem;
 }
 
 .secure-storage-diagnosis-panel dl {
     display: grid;
-    grid-template-columns: 12rem 1fr;
-    gap: 0.35rem 1rem;
+    grid-template-columns: 11rem 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0;
 }
 
 .secure-storage-diagnosis-panel dt {
     font-weight: 600;
+}
+
+.secure-storage-diagnosis-requirements {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+}
+
+.secure-storage-diagnosis-requirement {
+    margin: 0 0 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-large, 8px);
+    background: var(--color-background-hover);
+}
+
+.secure-storage-diagnosis-requirement p {
+    margin: 0.35rem 0 0;
+}
+
+.secure-storage-diagnosis-requirement-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: baseline;
+}
+
+.secure-storage-diagnosis-status {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.secure-storage-diagnosis-status-met {
+    color: var(--color-success, #2d7d46);
+}
+
+.secure-storage-diagnosis-status-limitation {
+    color: var(--color-warning, #a36b00);
+}
+
+.secure-storage-diagnosis-status-unknown {
+    color: var(--color-text-maxcontrast, #6b6b6b);
 }
 
 #secure-storage-diagnosis-scanner {
@@ -18,6 +66,6 @@
     width: 100%;
 }
 
-#secure-storage-diagnosis-test-list {
-    margin-top: 0.75rem;
+#secure-storage-diagnosis-status {
+    margin-top: 0.5rem;
 }

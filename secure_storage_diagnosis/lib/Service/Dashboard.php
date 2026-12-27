@@ -22,19 +22,22 @@ class Dashboard {
      */
     public function snapshot(?string $userId = null): array {
         $instanceUrl = $this->instanceUrl->read();
+        $systemStatus = $this->systemStatus($userId);
+        $testResults = [
+            'ran' => false,
+            'instance_url' => $instanceUrl['reached_at'],
+            'https_url' => $instanceUrl['https_url'],
+            'https_check' => null,
+            'scanner_https_url' => null,
+            'scanner_https_check' => null,
+            'file_id_replace' => null,
+            'note' => 'Run diagnosis to collect test results, including the HTTPS check.',
+        ];
         return [
-            'system_status' => $this->systemStatus($userId),
-            'storage_app_evaluation' => $this->storageAppEvaluation->evaluate(),
+            'system_status' => $systemStatus,
+            'storage_app_evaluation' => $this->storageAppEvaluation->evaluate($systemStatus, $instanceUrl, $testResults),
             'instance_url' => $instanceUrl,
-            'test_results' => [
-                'ran' => false,
-                'instance_url' => $instanceUrl['reached_at'],
-                'https_url' => $instanceUrl['https_url'],
-                'https_check' => null,
-                'scanner_https_url' => null,
-                'scanner_https_check' => null,
-                'note' => 'Run diagnosis to collect test results, including the HTTPS check.',
-            ],
+            'test_results' => $testResults,
         ];
     }
 
@@ -80,6 +83,12 @@ class Dashboard {
             'outbound' => $outbound,
             'file_id_replace' => $checks['file_id_replace'] ?? null,
         ];
+        $systemStatus = is_array($dashboard['system_status']) ? $dashboard['system_status'] : [];
+        $dashboard['storage_app_evaluation'] = $this->storageAppEvaluation->evaluate(
+            $systemStatus,
+            $instanceUrl,
+            $dashboard['test_results'],
+        );
 
         return $dashboard;
     }
@@ -110,9 +119,18 @@ class Dashboard {
             ],
             'primary_storage' => [
                 'inferred_primary_storage' => $storage['inferred_primary_storage'] ?? 'unknown',
+                'storage_label' => $this->storageLabel((string)($storage['inferred_primary_storage'] ?? 'unknown')),
                 'objectstore_configured' => $storage['objectstore_configured'] ?? false,
                 'files_external_enabled' => $storage['files_external_enabled'] ?? false,
             ],
         ];
+    }
+
+    private function storageLabel(string $inferred): string {
+        return match ($inferred) {
+            'local_or_home' => 'Local or home storage',
+            'objectstore' => 'Object store',
+            default => 'Unknown storage',
+        };
     }
 }

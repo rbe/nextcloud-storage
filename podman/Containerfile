@@ -1,0 +1,10 @@
+# Local Nextcloud pinned to the Hetzner Storage Share versions.
+# Nextcloud 34.0.6 and PHP 8.5.13.
+FROM docker.io/library/nextcloud:34.0.6
+
+LABEL org.opencontainers.image.title="nextcloud-storage-local" \
+      org.opencontainers.image.version="34.0.6" \
+      org.opencontainers.image.description="Local Nextcloud 34.0.6 on PHP 8.5.13"
+
+RUN php -r 'if (PHP_VERSION !== "8.5.13") { fwrite(STDERR, "Expected PHP 8.5.13, got ".PHP_VERSION.PHP_EOL); exit(1);} ' \
+ && grep -F "\$OC_VersionString = '34.0.6';" /usr/src/nextcloud/version.php

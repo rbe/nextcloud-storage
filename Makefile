@@ -4,7 +4,7 @@ BUILD_DIR := build
 VERSION := $(shell sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' $(APP_SRC)/appinfo/info.xml)
 ARCHIVE := $(BUILD_DIR)/$(APP_ID)-$(VERSION).tar.gz
 
-.PHONY: dist clean
+.PHONY: dist clean pod-up pod-down
 
 # Build an installable Nextcloud app archive.
 # The archive contains one top-level folder named share_diagnosis.
@@ -17,3 +17,10 @@ dist: clean
 
 clean:
 	rm -rf $(BUILD_DIR)
+
+pod-up:
+	./podman/start-pod.sh
+
+pod-down:
+	./podman/stop-pod.sh
+

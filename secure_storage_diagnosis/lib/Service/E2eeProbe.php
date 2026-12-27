@@ -27,57 +27,79 @@ class E2eeProbe {
      * @return array<string, mixed>
      */
     public function run(): array {
-        $installedApps = $this->appManager->getInstalledApps();
-        $installed = in_array(self::APP_ID, $installedApps, true);
+        $installedVersions = [];
+        try {
+            $installedVersions = $this->appManager->getAppInstalledVersions(false);
+        } catch (\Throwable) {
+            $installedVersions = [];
+        }
+        $installed = array_key_exists(self::APP_ID, $installedVersions);
         $enabledForAnyone = $this->appManager->isEnabledForAnyone(self::APP_ID);
         $version = null;
         if ($installed) {
             try {
                 $version = $this->appManager->getAppVersion(self::APP_ID);
             } catch (\Throwable) {
-                $version = null;
+                $version = $installedVersions[self::APP_ID] ?? null;
             }
+        }
+
+        $state = 'absent';
+        if ($installed && $enabledForAnyone) {
+            $state = 'enabled';
+        } elseif ($installed) {
+            $state = 'disabled';
         }
 
         $folders = [];
         $usersScanned = 0;
         $truncatedUsers = [];
-        $this->userManager->callForAllUsers(function (IUser $user) use (&$folders, &$usersScanned, &$truncatedUsers): void {
+        $failedUsers = [];
+        $this->userManager->callForAllUsers(function (IUser $user) use (&$folders, &$usersScanned, &$truncatedUsers, &$failedUsers): void {
             $usersScanned++;
             $scan = $this->scanUserFolders($user->getUID());
             foreach ($scan['folders'] as $folder) {
                 $folders[] = $folder;
+            }
+            if ($scan['failed']) {
+                $failedUsers[] = $user->getUID();
             }
             if ($scan['truncated']) {
                 $truncatedUsers[] = $user->getUID();
             }
         });
 
+        $scanComplete = $failedUsers === [] && $truncatedUsers === [];
+
         return [
             'app_id' => self::APP_ID,
             'installed' => $installed,
             'enabled' => $enabledForAnyone,
+            'state' => $state,
             'version' => $version,
             'users_scanned' => $usersScanned,
             'folder_locations' => $folders,
             'folder_count' => count($folders),
             'scan_truncated_for_users' => $truncatedUsers,
-            'note' => 'Folder locations are folders whose public Files API isEncrypted() flag is set. For a folder that flag means End-to-End Encryption. Server-side encryption is a separate file flag and is not listed here.',
+            'scan_failed_for_users' => $failedUsers,
+            'scan_complete' => $scanComplete,
+            'note' => 'Folder locations are folders whose public Files API isEncrypted() flag is set. For a folder that flag means End-to-End Encryption. Server-side encryption is a separate file flag and is not listed here. An incomplete or failed scan is unknown, not proof that no encrypted folder exists. Disabled is not the same as absent: Nextcloud 34 getInstalledApps() lists enabled apps only.',
         ];
     }
 
     /**
-     * @return array{folders: list<array<string, mixed>>, truncated: bool}
+     * @return array{folders: list<array<string, mixed>>, truncated: bool, failed: bool}
      */
     private function scanUserFolders(string $userId): array {
         $folders = [];
         $truncated = false;
+        $failed = false;
         $seen = 0;
 
         try {
             $userFolder = $this->rootFolder->getUserFolder($userId);
         } catch (NotFoundException|\Throwable) {
-            return ['folders' => [], 'truncated' => false];
+            return ['folders' => [], 'truncated' => false, 'failed' => true];
         }
 
         $stack = [[$userFolder, 0]];
@@ -93,6 +115,7 @@ class E2eeProbe {
             try {
                 $listing = $folder->getDirectoryListing();
             } catch (\Throwable) {
+                $failed = true;
                 continue;
             }
             foreach ($listing as $node) {
@@ -102,19 +125,23 @@ class E2eeProbe {
                     break 2;
                 }
                 if ($node instanceof Folder) {
-                    if ($node->isEncrypted()) {
-                        $folders[] = [
-                            'user_id' => $userId,
-                            'path' => $node->getPath(),
-                            'file_id' => $node->getId(),
-                            'name' => $node->getName(),
-                        ];
+                    try {
+                        if ($node->isEncrypted()) {
+                            $folders[] = [
+                                'user_id' => $userId,
+                                'path' => $node->getPath(),
+                                'file_id' => $node->getId(),
+                                'name' => $node->getName(),
+                            ];
+                        }
+                    } catch (\Throwable) {
+                        $failed = true;
                     }
                     $stack[] = [$node, $depth + 1];
                 }
             }
         }
 
-        return ['folders' => $folders, 'truncated' => $truncated];
+        return ['folders' => $folders, 'truncated' => $truncated, 'failed' => $failed];
     }
 }

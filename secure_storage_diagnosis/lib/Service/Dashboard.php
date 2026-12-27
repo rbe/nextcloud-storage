@@ -72,12 +72,15 @@ class Dashboard {
                 'name' => 'scanner_https_443',
                 'configured' => $scannerConfigured,
                 'url' => $scannerConfigured ? $scannerUrl : null,
+                'authenticated' => $scannerConfigured ? (($scannerProbe['authenticated'] ?? false) === true) : null,
                 'reached' => $scannerConfigured ? (($scannerProbe['reached'] ?? false) === true) : null,
+                'ready' => $scannerConfigured ? (($scannerProbe['ready'] ?? false) === true) : null,
+                'http_success' => $scannerConfigured ? (($scannerProbe['http_success'] ?? false) === true) : null,
                 'status' => $scannerProbe['status'] ?? null,
                 'error' => $scannerProbe['error'] ?? null,
                 'route_proven' => ($https443['scanner_route_proven'] ?? false) === true,
                 'note' => $scannerConfigured
-                    ? 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL.'
+                    ? 'This result is the optional scanner HTTPS URL. It is not the Nextcloud instance URL. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. This is not a scan.'
                     : 'No scanner URL was given. The scanner HTTPS check was not run.',
             ],
             'outbound' => $outbound,
@@ -113,9 +116,13 @@ class Dashboard {
             'e2ee' => [
                 'installed' => $e2ee['installed'] ?? false,
                 'enabled' => $e2ee['enabled'] ?? false,
+                'state' => $e2ee['state'] ?? 'unknown',
                 'version' => $e2ee['version'] ?? null,
                 'folder_count' => $e2ee['folder_count'] ?? 0,
                 'folder_locations' => $e2ee['folder_locations'] ?? [],
+                'scan_complete' => ($e2ee['scan_complete'] ?? false) === true,
+                'scan_truncated_for_users' => $e2ee['scan_truncated_for_users'] ?? [],
+                'scan_failed_for_users' => $e2ee['scan_failed_for_users'] ?? [],
             ],
             'primary_storage' => [
                 'inferred_primary_storage' => $storage['inferred_primary_storage'] ?? 'unknown',

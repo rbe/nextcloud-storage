@@ -16,11 +16,12 @@ Administration settings → Secure Storage Diagnosis shows:
 
 From inside the instance, as an administrator:
 
-- Outbound HTTPS on port 443, including an optional scanner URL.
-- Whether the End-to-End Encryption app is enabled, and E2EE folder locations from the public Files API `isEncrypted()` flag on folders.
+- Outbound HTTPS on port 443, including an optional scanner URL. The scanner probe authenticates with a bearer token. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. A probe is not a scan. The token is not logged or shown.
+- Whether the End-to-End Encryption app is absent, installed and disabled, or enabled, and E2EE folder locations from the public Files API `isEncrypted()` flag on folders. An incomplete or failed folder scan is unknown.
 - Primary storage type as far as public APIs can show it: object-store system config, home storage id, mount type, and mount provider.
 - Outbound filtering as far as requests from the instance can show it: HTTPS 443, HTTP 80, and HTTPS 8443.
 - Outbound-address stability as far as repeated requests during one run can show it.
+- Optionally, whether a Files API replace in private app data keeps the Nextcloud file ID and changes the stored bytes.
 
 A generic HTTPS 443 probe does not prove the route to the user scanner. Long-term outbound-address stability is not proven by one run. Public APIs do not name the host disk or the provider product.
 
@@ -28,7 +29,7 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
-Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` adds the optional scanner check. `--user` limits the primary storage check to one account. It does not limit the E2EE folder scan or authorize any file-id test.
+Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` adds the optional scanner check. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs or on the dashboard after the run. `--user` limits the primary storage check to one account. It does not limit the E2EE folder scan or authorize any file-ID test.
 
 ## File-id replace safety
 
@@ -40,12 +41,14 @@ The probe checks the original bytes and ID before replacing the file. It reads t
 
 Nextcloud 34 writes and deletes by path. Keeping this test in private app data excludes user edits, but a plugin lock cannot protect against out-of-band storage changes. Do not modify the app directory during a test. A successful result applies only to app data, not to user homes, durability, or Storage Share acceptance. User-home suitability stays **Unknown**.
 
-`make integration` exercises the probe in a fresh, network-isolated Nextcloud container with disposable accounts. It does not use the local pod.
+The file-ID tests in `make integration` use a fresh, network-isolated Nextcloud container with disposable accounts, separate from the local pod checks below.
 
 ## Package and local install
 
-From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
 
 ## Limits
 
 This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload.
+
+Local Podman uses SQLite and HTTP on `http://127.0.0.1:8081/`. Storage Share uses Redis, HTTPS, and the Hetzner catalog. A local pass is not hosted acceptance. `make pod-restart` keeps the local container data. `make pod-down` removes the container. `make pod-status` checks that Nextcloud is installed and not in maintenance, besides the pinned versions. `make integration` validates the packaged manifest against the official Nextcloud XSD and, when the disposable local pod is present, installs the app and runs OCC diagnosis.

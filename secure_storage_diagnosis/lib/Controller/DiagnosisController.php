@@ -26,10 +26,10 @@ class DiagnosisController extends Controller {
         return new JSONResponse($this->diagnosisRunner->snapshot($userId));
     }
 
-    public function run(?string $scannerUrl = null, bool $fileIdProbe = false): JSONResponse {
+    public function run(?string $scannerUrl = null, ?string $scannerToken = null, bool $fileIdProbe = false): JSONResponse {
         $user = $this->userSession->getUser();
         $userId = $user?->getUID();
-        $report = $this->diagnosisRunner->run($scannerUrl, $userId, $fileIdProbe);
+        $report = $this->diagnosisRunner->run($scannerUrl, $userId, $scannerToken, $fileIdProbe);
         return new JSONResponse($report);
     }
 }

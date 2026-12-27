@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\ShareDiagnosis\Controller;
+
+use OCA\ShareDiagnosis\AppInfo\Application;
+use OCA\ShareDiagnosis\Service\DiagnosisRunner;
+use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http\JSONResponse;
+use OCP\IRequest;
+use OCP\IUserSession;
+
+class DiagnosisController extends Controller {
+    public function __construct(
+        IRequest $request,
+        private DiagnosisRunner $diagnosisRunner,
+        private IUserSession $userSession,
+    ) {
+        parent::__construct(Application::APP_ID, $request);
+    }
+
+    public function run(?string $scannerUrl = null): JSONResponse {
+        $user = $this->userSession->getUser();
+        $userId = $user?->getUID();
+        $report = $this->diagnosisRunner->run($scannerUrl, $userId);
+        return new JSONResponse($report);
+    }
+}

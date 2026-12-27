@@ -21,33 +21,12 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Share Diagnosis → Run diagnosis.
 
-Or:
+Or `php occ share_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed.
 
-```
-php occ share_diagnosis:run --scanner-url=https://scanner.example/health --user=admin
-```
+## Package and local install
 
-## Package
-
-From the repository root:
-
-```
-make dist
-```
-
-That writes `build/share_diagnosis-<version>.tar.gz`. The archive contains one top-level folder named `share_diagnosis`.
-
-## Install on the local pod
-
-Start the local Nextcloud pod, then install and enable the app:
-
-```
-make pod-up
-make diagnosis-install
-```
-
-`make diagnosis-install` builds the archive, copies it into the local pod, and enables the app. `make diagnosis-enable` enables an already copied app.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod.
 
 ## Limits
 
-This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step.
+This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload.

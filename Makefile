@@ -11,27 +11,45 @@ HOST_PORT ?= 8081
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
 
+SHELL_FILES = scripts/check-repository.sh
+SHELL_TESTS = tests
+
+SETUP_CMD = true
+BUILD_CMD = set -eu; \
+	test -n "$(VERSION)" || (echo "Could not read app version from $(APP_SRC)/appinfo/info.xml" >&2; exit 1); \
+	rm -rf "$(BUILD_DIR)/$(APP_ID)" "$(ARCHIVE)"; \
+	mkdir -p "$(BUILD_DIR)"; \
+	cp -a "$(APP_SRC)" "$(BUILD_DIR)/$(APP_ID)"; \
+	tar -C "$(BUILD_DIR)" -czf "$(ARCHIVE)" "$(APP_ID)"; \
+	echo "Wrote $(ARCHIVE)"
+TEST_CMD = $(BATS) -r $(SHELL_TESTS)
+INTEGRATION_CMD = true
+FORMAT_CMD = $(SHFMT) -d $(SHELL_FILES) $(SHELL_TESTS)
+FORMAT_FIX_CMD = $(SHFMT) -w $(SHELL_FILES) $(SHELL_TESTS)
+LINT_CMD = $(SHELLCHECK) -x $(SHELL_FILES)
+COVERAGE_CMD = $(SHELL_COVERAGE)
+TEST_CHANGED_RUNNER = $(BATS)
+HOST_TARGETS = pod-status
+
+include .claude/skills/r-project-setup/project.mk
+include .claude/skills/r-shell/shell.mk
+
+# help-group: Project
+
 .PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable
 
-# Build an installable Nextcloud app archive.
-# The archive contains one top-level folder named share_diagnosis.
-dist: clean
-	@test -n "$(VERSION)" || (echo "Could not read app version from $(APP_SRC)/appinfo/info.xml" >&2; exit 1)
-	mkdir -p $(BUILD_DIR)
-	cp -a $(APP_SRC) $(BUILD_DIR)/$(APP_ID)
-	tar -C $(BUILD_DIR) -czf $(ARCHIVE) $(APP_ID)
-	@echo "Wrote $(ARCHIVE)"
+dist: build ## Build the installable Share Diagnosis archive
 
-clean:
-	rm -rf $(BUILD_DIR)
+clean: ## Remove the Share Diagnosis archive and its staging folder
+	rm -rf "$(BUILD_DIR)/$(APP_ID)" "$(ARCHIVE)"
 
-# Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13.
-image pod-build:
+image: ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
 	podman build --file podman/Containerfile --tag $(IMAGE_NAME) .
 	@echo "Built $(IMAGE_NAME)"
 
-# Start the local Nextcloud pod. Builds the image first if needed.
-pod-up pod-start: image
+pod-build: image ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
+
+pod-up: image ## Start the local Nextcloud pod
 	@if ! podman pod exists $(POD_NAME); then \
 		podman pod create --name $(POD_NAME) --publish $(HOST_PORT):80; \
 	fi
@@ -51,15 +69,19 @@ pod-up pod-start: image
 	fi
 	@$(MAKE) pod-status
 
-pod-down pod-stop:
+pod-start: pod-up ## Start the local Nextcloud pod
+
+pod-down: ## Stop and remove the local Nextcloud pod
 	@if podman pod exists $(POD_NAME); then \
 		podman pod stop $(POD_NAME); \
 		podman pod rm $(POD_NAME); \
 	fi
 
-pod-restart: pod-down pod-up
+pod-stop: pod-down ## Stop and remove the local Nextcloud pod
 
-pod-status:
+pod-restart: pod-down pod-up ## Restart the local Nextcloud pod
+
+pod-status: ## Host: Check that the local Nextcloud pod answers on the pinned versions
 	@if ! podman pod exists $(POD_NAME); then \
 		echo "Pod $(POD_NAME) is not created" >&2; \
 		exit 1; \
@@ -96,8 +118,7 @@ pod-status:
 	cat /tmp/nextcloud-local-status.json; \
 	echo
 
-# Build the archive, copy it into the local pod, and enable Share Diagnosis.
-diagnosis-install: dist pod-status
+diagnosis-install: dist pod-status ## Install and enable Share Diagnosis on the local pod
 	podman cp $(ARCHIVE) $(CONTAINER_NAME):/tmp/$(APP_ID)-$(VERSION).tar.gz
 	podman exec $(CONTAINER_NAME) rm -rf /var/www/html/custom_apps/$(APP_ID)
 	podman exec $(CONTAINER_NAME) tar -C /var/www/html/custom_apps -xzf /tmp/$(APP_ID)-$(VERSION).tar.gz
@@ -105,6 +126,15 @@ diagnosis-install: dist pod-status
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
 
-diagnosis-enable: pod-status
+diagnosis-enable: pod-status ## Enable an already copied Share Diagnosis app on the local pod
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
+
+# r-review names make ci-log. r-github-pipeline is not installed, because
+# this repository does not publish through GitHub. check-docs still
+# requires the target to exist.
+# help-group: Delivery
+.PHONY: ci-log
+ci-log: ## Fail because this repository has no GitHub pipeline
+	@printf '%s\n' "ci-log: r-github-pipeline is not installed. This repository does not publish through GitHub." >&2
+	@exit 1

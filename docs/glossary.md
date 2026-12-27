@@ -1,0 +1,19 @@
+# Glossary
+
+Each row is one term that the user and the agents use for one thing. `r-record` writes each row. The communication contract says when an agent reads this file.
+
+| Term | Meaning | Path |
+| --- | --- | --- |
+| App Store | The public Nextcloud app listing used after publication. | none |
+| Share Diagnosis | The diagnosis app in this repository. | share_diagnosis |
+| Storage Share | The user’s Hetzner Nextcloud share that later installs the published app. | none |
+| app object id | The app-assigned id of a managed object, stable across rename and move. | none |
+| change feed | The app protocol listing of object changes from a stored cursor. | none |
+| content signature | The client Ed25519 signature over content hash, app object id, and revision. | none |
+| diagnosis app | The separate admin app that checks Storage Share facts from inside an instance. | share_diagnosis |
+| envelope | The versioned seekable client-encryption format of an encrypted file. | none |
+| home storage | The owning user’s own Nextcloud files, the only hook scope. | none |
+| local pod | The Podman Nextcloud used for local development, pinned to 34.0.6 and PHP 8.5.13. | podman/Containerfile |
+| recovery copy | The second encrypted copy kept away from the share before a write is called protected. | none |
+| scan problem | A scan outage, timeout, or unscannable file, logged and shown, with access continuing. | none |
+| storage app | The Nextcloud app that will speak the signed protocol. It is not built yet. | none |

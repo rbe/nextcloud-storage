@@ -4,7 +4,14 @@ BUILD_DIR := build
 VERSION := $(shell sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' $(APP_SRC)/appinfo/info.xml)
 ARCHIVE := $(BUILD_DIR)/$(APP_ID)-$(VERSION).tar.gz
 
-.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status pod-logs
+POD_NAME ?= nextcloud-local
+CONTAINER_NAME ?= nextcloud-local-app
+IMAGE_NAME ?= localhost/nextcloud-storage-local:34.0.6
+HOST_PORT ?= 8081
+NEXTCLOUD_ADMIN_USER ?= admin
+NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
+
+.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status
 
 # Build an installable Nextcloud app archive.
 # The archive contains one top-level folder named share_diagnosis.
@@ -20,19 +27,71 @@ clean:
 
 # Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13.
 image pod-build:
-	./podman/build-image.sh
+	podman build --file podman/Containerfile --tag $(IMAGE_NAME) .
+	@echo "Built $(IMAGE_NAME)"
 
 # Start the local Nextcloud pod. Builds the image first if needed.
 pod-up pod-start: image
-	SKIP_BUILD=1 ./podman/start-pod.sh
+	@if ! podman pod exists $(POD_NAME); then \
+		podman pod create --name $(POD_NAME) --publish $(HOST_PORT):80; \
+	fi
+	@if podman container exists $(CONTAINER_NAME); then \
+		if [ "$$(podman inspect --format '{{.State.Running}}' $(CONTAINER_NAME))" != "true" ]; then \
+			podman start $(CONTAINER_NAME); \
+		fi; \
+	else \
+		podman run --detach \
+			--pod $(POD_NAME) \
+			--name $(CONTAINER_NAME) \
+			--env SQLITE_DATABASE=nextcloud \
+			--env NEXTCLOUD_ADMIN_USER=$(NEXTCLOUD_ADMIN_USER) \
+			--env NEXTCLOUD_ADMIN_PASSWORD=$(NEXTCLOUD_ADMIN_PASSWORD) \
+			--env NEXTCLOUD_TRUSTED_DOMAINS=localhost \
+			$(IMAGE_NAME); \
+	fi
+	@$(MAKE) pod-status
 
 pod-down pod-stop:
-	./podman/stop-pod.sh
+	@if podman pod exists $(POD_NAME); then \
+		podman pod stop $(POD_NAME); \
+		podman pod rm $(POD_NAME); \
+	fi
 
 pod-restart: pod-down pod-up
 
 pod-status:
-	./podman/status-pod.sh
-
-pod-logs:
-	./podman/logs-pod.sh
+	@if ! podman pod exists $(POD_NAME); then \
+		echo "Pod $(POD_NAME) is not created" >&2; \
+		exit 1; \
+	fi
+	@if ! podman container exists $(CONTAINER_NAME); then \
+		echo "Container $(CONTAINER_NAME) is not created" >&2; \
+		exit 1; \
+	fi
+	@echo "Waiting for Nextcloud on http://127.0.0.1:$(HOST_PORT)/status.php"
+	@ok=0; \
+	for _ in $$(seq 1 90); do \
+		if curl --fail --silent --show-error "http://127.0.0.1:$(HOST_PORT)/status.php" >/tmp/nextcloud-local-status.json 2>/dev/null; then \
+			ok=1; \
+			break; \
+		fi; \
+		sleep 2; \
+	done; \
+	if [ "$$ok" != "1" ]; then \
+		echo "Nextcloud did not answer on port $(HOST_PORT)" >&2; \
+		podman logs $(CONTAINER_NAME) >&2 || true; \
+		exit 1; \
+	fi; \
+	php_version=$$(podman exec $(CONTAINER_NAME) php -r 'echo PHP_VERSION;'); \
+	nc_version=$$(podman exec $(CONTAINER_NAME) php -r 'include "/var/www/html/version.php"; echo $$OC_VersionString;'); \
+	if [ "$$php_version" != "8.5.13" ]; then \
+		echo "Expected PHP 8.5.13, got $$php_version" >&2; \
+		exit 1; \
+	fi; \
+	if [ "$$nc_version" != "34.0.6" ]; then \
+		echo "Expected Nextcloud 34.0.6, got $$nc_version" >&2; \
+		exit 1; \
+	fi; \
+	echo "Nextcloud $$nc_version on PHP $$php_version is answering at http://127.0.0.1:$(HOST_PORT)/"; \
+	cat /tmp/nextcloud-local-status.json; \
+	echo

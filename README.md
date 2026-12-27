@@ -4,13 +4,20 @@ This repository holds Nextcloud apps for the storage project.
 
 ## Local Nextcloud
 
-Start a local Podman Nextcloud pinned to Nextcloud 34.0.6 and PHP 8.5.13:
+Use the Makefile to build and run a local Podman Nextcloud pinned to Nextcloud 34.0.6 and PHP 8.5.13:
 
 ```
-./podman/start-pod.sh
+make image
+make pod-up
+make pod-status
+make pod-logs
+make pod-restart
+make pod-down
 ```
 
-The instance answers at `http://127.0.0.1:8081/`. The default local admin is `admin` / `adminadmin`. Stop it with `./podman/stop-pod.sh`.
+`make image` and `make pod-build` build the image. `make pod-up` and `make pod-start` start the pod. `make pod-down` and `make pod-stop` stop and remove it.
+
+The instance answers at `http://127.0.0.1:8081/`. The default local admin is `admin` / `adminadmin`. The scripts in `podman/` remain available, but the Makefile is the entry point.
 
 ## Share Diagnosis
 

@@ -1,0 +1,28 @@
+name: nextcloud-storage
+version: 0.1.0
+targets:
+  - claude
+dependencies:
+  apm:
+    - git: rbe/ralfskills
+      ref: v0.45.0
+      skills:
+        - r-plan
+        - r-develop
+        - r-review
+        - r-release
+        - r-record
+        - r-project-report
+        - r-project-setup
+        - r-onboard
+        - r-system-state-report
+        - r-board-merge-report
+        - r-board-merge
+        - r-skills-review
+        - r-component-upgrade
+        - r-adoption-report
+        - r-token-cost-report
+        - r-shell
+        - r-security
+        - r-privacy
+        - r-api-design

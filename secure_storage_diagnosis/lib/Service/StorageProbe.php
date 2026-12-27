@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Service;
+namespace OCA\SecureStorageDiagnosis\Service;
 
 use OCP\App\IAppManager;
 use OCP\Files\IRootFolder;

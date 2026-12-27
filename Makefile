@@ -1,4 +1,4 @@
-APP_ID := share_diagnosis
+APP_ID := secure_storage_diagnosis
 APP_SRC := $(APP_ID)
 BUILD_DIR := build
 VERSION := $(shell sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' $(APP_SRC)/appinfo/info.xml)

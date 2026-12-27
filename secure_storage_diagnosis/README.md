@@ -21,7 +21,7 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
-Or `php occ share_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed.
+Or `php occ secure_storage_diagnosis:run` inside the instance, with `--scanner-url` and `--user` when those values are needed.
 
 ## Package and local install
 

@@ -7,9 +7,9 @@
 }
 
 @test "Secure Storage Diagnosis info.xml pins Nextcloud 34 and names the diagnosis app" {
-  grep -F '<id>share_diagnosis</id>' share_diagnosis/appinfo/info.xml
-  grep -F '<nextcloud min-version="34" max-version="34"/>' share_diagnosis/appinfo/info.xml
-  grep -F 'This is not the storage app' share_diagnosis/appinfo/info.xml
+  grep -F '<id>secure_storage_diagnosis</id>' secure_storage_diagnosis/appinfo/info.xml
+  grep -F '<nextcloud min-version="34" max-version="34"/>' secure_storage_diagnosis/appinfo/info.xml
+  grep -F 'This is not the storage app' secure_storage_diagnosis/appinfo/info.xml
 }
 
 @test "the local Nextcloud image is pinned to 34.0.6 and PHP 8.5.13" {
@@ -19,6 +19,6 @@
 
 @test "the Makefile builds the Secure Storage Diagnosis archive through make build" {
   grep -F 'BUILD_CMD' Makefile
-  grep -F 'share_diagnosis' Makefile
+  grep -F 'secure_storage_diagnosis' Makefile
   grep -F 'dist: build' Makefile
 }

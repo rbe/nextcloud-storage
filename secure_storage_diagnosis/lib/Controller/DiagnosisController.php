@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Controller;
+namespace OCA\SecureStorageDiagnosis\Controller;
 
-use OCA\ShareDiagnosis\AppInfo\Application;
-use OCA\ShareDiagnosis\Service\DiagnosisRunner;
+use OCA\SecureStorageDiagnosis\AppInfo\Application;
+use OCA\SecureStorageDiagnosis\Service\DiagnosisRunner;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;

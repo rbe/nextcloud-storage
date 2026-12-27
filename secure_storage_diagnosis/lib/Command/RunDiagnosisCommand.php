@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Command;
+namespace OCA\SecureStorageDiagnosis\Command;
 
-use OCA\ShareDiagnosis\Service\DiagnosisRunner;
+use OCA\SecureStorageDiagnosis\Service\DiagnosisRunner;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -19,7 +19,7 @@ class RunDiagnosisCommand extends Command {
 
     protected function configure(): void {
         $this
-            ->setName('share_diagnosis:run')
+            ->setName('secure_storage_diagnosis:run')
             ->setDescription('Run Storage Share diagnosis checks from inside this instance')
             ->addOption('scanner-url', null, InputOption::VALUE_REQUIRED, 'HTTPS scanner URL on port 443')
             ->addOption('user', null, InputOption::VALUE_REQUIRED, 'User id for the file-id replace probe');

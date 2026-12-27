@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace OCA\ShareDiagnosis\Sections;
+namespace OCA\SecureStorageDiagnosis\Sections;
 
-use OCA\ShareDiagnosis\AppInfo\Application;
+use OCA\SecureStorageDiagnosis\AppInfo\Application;
 use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\Settings\IIconSection;
@@ -21,7 +21,7 @@ class AdminSection implements IIconSection {
     }
 
     public function getID(): string {
-        return 'share_diagnosis';
+        return 'secure_storage_diagnosis';
     }
 
     public function getName(): string {

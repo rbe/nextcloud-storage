@@ -15,6 +15,8 @@ class DiagnosisRunner {
         private StorageProbe $storageProbe,
         private FileIdProbe $fileIdProbe,
         private Dashboard $dashboard,
+        private LastReport $lastReport,
+        private ReportExport $reportExport,
         private IConfig $config,
         private ITimeFactory $timeFactory,
     ) {
@@ -38,7 +40,7 @@ class DiagnosisRunner {
             'file_id_replace' => $this->fileIdProbe->run($fileIdProbe),
         ];
 
-        return [
+        $report = [
             'generated_at' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
             'target' => [
                 'nextcloud' => '34.0.6',
@@ -51,6 +53,44 @@ class DiagnosisRunner {
             ],
             'checks' => $checks,
             'dashboard' => $this->dashboard->withTestResults($checks, $userId),
+        ];
+        $this->lastReport->save($this->reportExport->withoutSecrets($report));
+
+        return $report;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function exportReport(?string $userId = null): array {
+        $stored = $this->lastReport->read();
+        if ($stored !== null) {
+            return $this->reportExport->withoutSecrets($stored);
+        }
+
+        return $this->reportExport->withoutSecrets($this->snapshotReport($userId));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function snapshotReport(?string $userId): array {
+        return [
+            'generated_at' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
+            'target' => [
+                'nextcloud' => '34.0.6',
+                'php' => '8.5.13',
+            ],
+            'runtime' => [
+                'nextcloud_version' => implode('.', Util::getVersion()),
+                'php_version' => PHP_VERSION,
+                'instance_id' => $this->config->getSystemValueString('instanceid', ''),
+            ],
+            'checks' => [
+                'ran' => false,
+                'note' => 'Run diagnosis to collect test results, including the HTTPS check.',
+            ],
+            'dashboard' => $this->dashboard->snapshot($userId),
         ];
     }
 }

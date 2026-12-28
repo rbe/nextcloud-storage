@@ -1,5 +1,6 @@
 (function () {
     const button = document.getElementById('secure-storage-diagnosis-run');
+    const exportButton = document.getElementById('secure-storage-diagnosis-export');
     const input = document.getElementById('secure-storage-diagnosis-scanner');
     const tokenInput = document.getElementById('secure-storage-diagnosis-scanner-token');
     const status = document.getElementById('secure-storage-diagnosis-status');
@@ -12,7 +13,7 @@
     const fileIdProbe = document.getElementById('secure-storage-diagnosis-probe');
     const evaluationNode = document.getElementById('secure-storage-diagnosis-evaluation');
     const requirementsNode = document.getElementById('secure-storage-diagnosis-requirements');
-    if (!button || !input || !tokenInput || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
+    if (!button || !exportButton || !input || !tokenInput || !status || !httpsCheck || !instanceUrl || !httpsUrl || !scannerUrlNode || !scannerCheck || !fileIdNode || !evaluationNode || !requirementsNode) {
         return;
     }
 
@@ -166,5 +167,9 @@
             }
             button.disabled = false;
         }
+    });
+
+    exportButton.addEventListener('click', function () {
+        window.location.href = OC.generateUrl('/apps/secure_storage_diagnosis/export');
     });
 })();

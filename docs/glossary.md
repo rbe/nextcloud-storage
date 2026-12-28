@@ -14,6 +14,7 @@ Each row is one term that the user and the agents use for one thing. `r-record` 
 | diagnosis app | The separate admin app that checks Storage Share facts from inside an instance. | secure_storage_diagnosis |
 | envelope | The versioned seekable client-encryption format of an encrypted file. | none |
 | home storage | The owning user’s own Nextcloud files, the only hook scope. | none |
+| JSON export | The downloadable diagnosis report of Secure Storage Diagnosis, beside the visual dashboard. | secure_storage_diagnosis/lib/Service/ReportExport.php |
 | local pod | The Podman Nextcloud used for local development, pinned to 34.0.6 and PHP 8.5.13. | podman/Containerfile |
 | recovery copy | The second encrypted copy kept away from the share before a write is called protected. | none |
 | scan problem | A scan outage, timeout, or unscannable file, logged and shown, with access continuing. | none |

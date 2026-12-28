@@ -4,6 +4,7 @@
 # id: ADR-2026-12-27-gnn
 # id: ADR-2026-12-27-j2b
 # id: ADR-2026-12-27-kxf
+# id: ADR-2026-12-28-gs8
 
 @test "the repository check script accepts the pinned Secure Storage Diagnosis facts" {
   bash ./scripts/check-repository.sh
@@ -145,6 +146,28 @@
   grep -F 'id="secure-storage-diagnosis-probe"' secure_storage_diagnosis/templates/admin.php
   grep -F 'for="secure-storage-diagnosis-probe"' secure_storage_diagnosis/templates/admin.php
   if grep -F 'id="secure-storage-diagnosis-probe" class="checkbox"' secure_storage_diagnosis/templates/admin.php; then
+    return 1
+  fi
+}
+
+@test "Secure Storage Diagnosis 0.3.0 offers a JSON export beside the dashboard" {
+  grep -F '<version>0.3.0</version>' secure_storage_diagnosis/appinfo/info.xml
+  grep -F 'Download JSON' secure_storage_diagnosis/templates/admin.php
+  grep -F 'secure-storage-diagnosis-export' secure_storage_diagnosis/templates/admin.php
+  grep -F '/apps/secure_storage_diagnosis/export' secure_storage_diagnosis/js/admin.js
+  grep -F '/export' secure_storage_diagnosis/appinfo/routes.php
+  grep -F "diagnosis#export" secure_storage_diagnosis/appinfo/routes.php
+  grep -F "secure-storage-diagnosis-report.json" secure_storage_diagnosis/lib/Service/ReportExport.php
+  grep -F 'function export()' secure_storage_diagnosis/lib/Controller/DiagnosisController.php
+  grep -F 'NoCSRFRequired' secure_storage_diagnosis/lib/Controller/DiagnosisController.php
+}
+
+@test "the JSON export drops scanner bearer tokens and other secrets" {
+  grep -F 'withoutSecrets' secure_storage_diagnosis/lib/Service/ReportExport.php
+  grep -F "'scannertoken'" secure_storage_diagnosis/lib/Service/ReportExport.php
+  grep -F "'scanner_token'" secure_storage_diagnosis/lib/Service/ReportExport.php
+  grep -F 'withoutSecrets' secure_storage_diagnosis/lib/Service/DiagnosisRunner.php
+  if grep -F 'scannerToken' secure_storage_diagnosis/lib/Service/LastReport.php; then
     return 1
   fi
 }

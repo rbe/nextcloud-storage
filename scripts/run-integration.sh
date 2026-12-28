@@ -47,6 +47,10 @@ report=$(podman exec -u www-data "$CONTAINER_NAME" php occ "$APP_ID:run" --user=
 printf '%s\n' "$report" | grep -F '"evaluation": "suitability"' >/dev/null
 printf '%s\n' "$report" | grep -F 'this is not a scan' >/dev/null
 printf '%s\n' "$report" | grep -F '"scan_complete"' >/dev/null
+if printf '%s\n' "$report" | grep -F 'scannerToken' >/dev/null; then
+  printf '%s\n' "run-integration: OCC diagnosis report contains scannerToken" >&2
+  exit 1
+fi
 
 installed=$(podman exec -u www-data "$CONTAINER_NAME" php occ app:list)
 printf '%s\n' "$installed" | grep -F "$APP_ID" >/dev/null

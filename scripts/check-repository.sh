@@ -17,5 +17,8 @@ grep -F "'https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php >/dev
 grep -F "'scanner_https_check'" secure_storage_diagnosis/lib/Service/Dashboard.php >/dev/null
 grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php >/dev/null
 grep -F 'File-id replace' secure_storage_diagnosis/templates/admin.php >/dev/null
+grep -F '<version>0.3.0</version>' secure_storage_diagnosis/appinfo/info.xml >/dev/null
+grep -F 'Download JSON' secure_storage_diagnosis/templates/admin.php >/dev/null
+grep -F '/export' secure_storage_diagnosis/appinfo/routes.php >/dev/null
 sh ./scripts/check-manifest.sh
 printf '%s\n' "check-repository: the pinned repository facts hold"

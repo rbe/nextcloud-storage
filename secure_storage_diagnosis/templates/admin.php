@@ -113,7 +113,7 @@ $statusLabel = static function (string $status): string {
             <input type="password" id="secure-storage-diagnosis-scanner-token" name="scannerToken" autocomplete="off" size="60">
         </p>
         <p>
-            <input type="checkbox" id="secure-storage-diagnosis-probe" class="checkbox">
+            <input type="checkbox" id="secure-storage-diagnosis-probe">
             <label for="secure-storage-diagnosis-probe">Test file-ID replacement in private app data (create, replace and remove one temporary file)</label>
         </p>
         <p>

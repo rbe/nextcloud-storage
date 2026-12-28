@@ -104,6 +104,14 @@ body.theme--light .secure-storage-diagnosis-status-unknown {
     width: 100%;
 }
 
+#secure-storage-diagnosis-probe {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin-inline-end: 0.4rem;
+    vertical-align: middle;
+}
+
 #secure-storage-diagnosis-status {
     margin-top: 0.5rem;
 }

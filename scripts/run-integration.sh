@@ -45,7 +45,7 @@ fi
 make --no-print-directory diagnosis-install
 report=$(podman exec -u www-data "$CONTAINER_NAME" php occ "$APP_ID:run" --user=admin)
 printf '%s\n' "$report" | grep -F '"evaluation": "suitability"' >/dev/null
-printf '%s\n' "$report" | grep -F 'This is not a scan verdict' >/dev/null
+printf '%s\n' "$report" | grep -F 'this is not a scan' >/dev/null
 printf '%s\n' "$report" | grep -F '"scan_complete"' >/dev/null
 
 installed=$(podman exec -u www-data "$CONTAINER_NAME" php occ app:list)

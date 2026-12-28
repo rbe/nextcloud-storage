@@ -11,6 +11,7 @@ Administration settings → Secure Storage Diagnosis shows:
 - System status from the existing diagnosis checks: Nextcloud version, PHP version, End-to-End Encryption app state, and primary storage type as far as public APIs can show it.
 - Secure Storage suitability. Each requirement is met, a limitation, or unknown, with the reason and the next step. The storage app is not built yet, so the evaluation does not report a pass for it. A probe is not a scan, a durable write, or Storage Share acceptance.
 - Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, the optional file-ID replacement test, and the optional scanner HTTPS URL test result as a separate item.
+- Download JSON, which saves `secure-storage-diagnosis-report.json`. The file is the diagnosis report: generated time, target versions, runtime, checks, and the dashboard. Before a run, the file holds the current dashboard snapshot and marks the checks as not run. The export contains no scanner bearer token or other secret.
 
 ## What it checks after install
 
@@ -29,7 +30,9 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
-Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` adds the optional scanner check. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs or on the dashboard after the run. `--user` limits the primary storage check to one account. It does not limit the E2EE folder scan or authorize any file-ID test.
+Download JSON on the same page saves the diagnosis report. An administrator can also open `/apps/secure_storage_diagnosis/export`. Only an administrator can download the export. The file name is `secure-storage-diagnosis-report.json`.
+
+Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` adds the optional scanner check. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs, on the dashboard, or in the JSON export. `--user` limits the primary storage check to one account. It does not limit the E2EE folder scan or authorize any file-ID test. A dashboard run and an OCC run both store the last report for the JSON export.
 
 ## File-id replace safety
 

@@ -192,7 +192,7 @@ class OutboundProbe {
         $client = $this->clientService->newClient();
         $started = microtime(true);
         $headers = [
-            'User-Agent' => 'secure_storage_diagnosis/0.1.0',
+            'User-Agent' => 'secure_storage_diagnosis/0.3.0',
             'Accept' => '*/*',
         ];
         foreach ($extraHeaders as $header => $value) {

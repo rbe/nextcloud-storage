@@ -115,3 +115,7 @@ body.theme--light .secure-storage-diagnosis-status-unknown {
 #secure-storage-diagnosis-status {
     margin-top: 0.5rem;
 }
+
+#secure-storage-diagnosis-export {
+    margin-inline-start: 0.5rem;
+}

@@ -23,6 +23,7 @@ $statusLabel = static function (string $status): string {
     <h2>Secure Storage Diagnosis</h2>
     <p class="settings-hint">
         This dashboard shows system status, Secure Storage suitability, and diagnosis test results.
+        Download JSON exports the same diagnosis report.
         This app is not the storage app.
         A generic HTTPS 443 probe does not prove the scanner route. Connectivity is not scanner readiness, and a probe is not a scan.
     </p>
@@ -118,6 +119,7 @@ $statusLabel = static function (string $status): string {
         </p>
         <p>
             <button type="button" id="secure-storage-diagnosis-run" class="primary">Run diagnosis</button>
+            <button type="button" id="secure-storage-diagnosis-export">Download JSON</button>
         </p>
         <p id="secure-storage-diagnosis-status" class="hidden" role="status" aria-live="polite"></p>
     </section>

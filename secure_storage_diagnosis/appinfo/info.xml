@@ -4,8 +4,8 @@
     <id>secure_storage_diagnosis</id>
     <name>Secure Storage Diagnosis</name>
     <summary>Checks Storage Share facts from inside the instance</summary>
-    <description>Admin diagnosis dashboard for Hetzner Storage Share checks. After install it shows system status, an evaluation of the storage app, and test results including the instance URL and the HTTPS check. It reports outbound HTTPS on port 443, End-to-End Encryption app status and folder locations, primary storage type as far as public APIs can show it, and outbound filtering and outbound-address stability as far as a request from the share can show them. An optional file-ID replacement test uses private app data, not user files. This is not the storage app. The storage app is not built yet. It uses public Nextcloud APIs only and targets Nextcloud 34.0.6 and PHP 8.5.13.</description>
-    <version>0.2.0</version>
+    <description>Admin diagnosis dashboard for Hetzner Storage Share checks. After install it shows system status, an evaluation of the storage app, and test results including the instance URL and the HTTPS check. It reports outbound HTTPS on port 443, End-to-End Encryption app status and folder locations, primary storage type as far as public APIs can show it, and outbound filtering and outbound-address stability as far as a request from the share can show them. An optional file-ID replacement test uses private app data, not user files. The dashboard also offers a JSON export of the diagnosis report. This is not the storage app. The storage app is not built yet. It uses public Nextcloud APIs only and targets Nextcloud 34.0.6 and PHP 8.5.13.</description>
+    <version>0.3.0</version>
     <licence>AGPL-3.0-or-later</licence>
     <author>Secure Storage project</author>
     <namespace>SecureStorageDiagnosis</namespace>

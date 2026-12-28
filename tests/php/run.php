@@ -3,12 +3,17 @@
 declare(strict_types=1);
 
 require __DIR__ . '/stubs.php';
+require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/AppInfo/Application.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/E2eeProbe.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/OutboundProbe.php';
+require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/ReportExport.php';
+require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/LastReport.php';
 
 use OCA\SecureStorageDiagnosis\Service\E2eeProbe;
+use OCA\SecureStorageDiagnosis\Service\LastReport;
 use OCA\SecureStorageDiagnosis\Service\OutboundProbe;
+use OCA\SecureStorageDiagnosis\Service\ReportExport;
 use OCA\SecureStorageDiagnosis\Service\StorageAppEvaluation;
 use OCP\App\IAppManager;
 use OCP\Files\Folder;
@@ -366,8 +371,19 @@ $listFailResult = $listFail->run();
 expect_true($listFailResult['scan_complete'] === false, 'folder list failure makes the E2EE scan incomplete');
 
 final class FakeConfig implements IConfig {
+    /** @var array<string, string> */
+    private array $appValues = [];
+
     public function getSystemValueBool(string $key, bool $default = false): bool {
         return $default;
+    }
+
+    public function getAppValue(string $app, string $key, string $default = ''): string {
+        return $this->appValues[$app . '/' . $key] ?? $default;
+    }
+
+    public function setAppValue(string $app, string $key, string $value): void {
+        $this->appValues[$app . '/' . $key] = $value;
     }
 }
 
@@ -476,6 +492,54 @@ foreach ($okClient->calls as $call) {
 expect_true(is_array($scannerCall), 'authenticated scanner probe sends a request');
 expect_true(($scannerCall['headers']['Authorization'] ?? '') === 'Bearer ' . $exampleToken, 'scanner probe sends a bearer token');
 expect_true(!str_contains(json_encode($scanOk), $exampleToken), 'successful scanner report does not contain the token');
+
+$export = new ReportExport();
+$dirtyReport = [
+    'generated_at' => '2026-12-28T00:00:00+00:00',
+    'scannerToken' => $exampleToken,
+    'checks' => [
+        'outbound' => [
+            'scanner_token' => $exampleToken,
+            'Authorization' => 'Bearer ' . $exampleToken,
+            'scanner_probe' => [
+                'authenticated' => true,
+                'token' => $exampleToken,
+            ],
+        ],
+    ],
+    'dashboard' => [
+        'test_results' => [
+            'ran' => true,
+        ],
+    ],
+];
+$encoded = $export->encode($dirtyReport);
+expect_true(!str_contains($encoded, $exampleToken), 'JSON export does not contain the scanner bearer token');
+expect_true(!str_contains($encoded, 'scannerToken'), 'JSON export drops the scannerToken field');
+expect_true(!str_contains($encoded, 'scanner_token'), 'JSON export drops the scanner_token field');
+expect_true(str_contains($encoded, '"authenticated": true'), 'JSON export keeps non-secret scanner facts');
+expect_true($export::FILENAME === 'secure-storage-diagnosis-report.json', 'JSON export uses the diagnosis report file name');
+
+$emptyExport = $export->encode([
+    'checks' => [
+        'ran' => false,
+        'note' => 'Run diagnosis to collect test results, including the HTTPS check.',
+    ],
+    'dashboard' => [
+        'test_results' => [
+            'ran' => false,
+        ],
+    ],
+]);
+expect_true(str_contains($emptyExport, '"ran": false'), 'JSON export before a run marks the checks as not run');
+
+$store = new FakeConfig();
+$lastReport = new LastReport($store);
+expect_true($lastReport->read() === null, 'JSON export has no stored report before a run');
+$lastReport->save($export->withoutSecrets($dirtyReport));
+$stored = $lastReport->read();
+expect_true(is_array($stored), 'a diagnosis run stores the last report');
+expect_true(!str_contains((string)json_encode($stored), $exampleToken), 'the stored report does not contain the scanner bearer token');
 
 if ($failures > 0) {
     fwrite(STDERR, "php tests failed: $failures\n");

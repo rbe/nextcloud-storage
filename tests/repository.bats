@@ -133,6 +133,14 @@
   fi
 }
 
+@test "the file-ID checkbox stays on the diagnosis form without Nextcloud off-screen styling" {
+  grep -F 'id="secure-storage-diagnosis-probe"' secure_storage_diagnosis/templates/admin.php
+  grep -F 'for="secure-storage-diagnosis-probe"' secure_storage_diagnosis/templates/admin.php
+  if grep -F 'id="secure-storage-diagnosis-probe" class="checkbox"' secure_storage_diagnosis/templates/admin.php; then
+    return 1
+  fi
+}
+
 @test "the dashboard does not repeat the full test results under the run button" {
   grep -F 'secure-storage-diagnosis-status' secure_storage_diagnosis/templates/admin.php
   grep -F 'Diagnosis finished.' secure_storage_diagnosis/js/admin.js

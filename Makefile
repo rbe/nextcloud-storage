@@ -16,10 +16,12 @@ SHELL_TESTS = tests
 
 SETUP_CMD = true
 BUILD_CMD = set -eu; \
+	export COPYFILE_DISABLE=1; \
 	test -n "$(VERSION)" || (echo "Could not read app version from $(APP_SRC)/appinfo/info.xml" >&2; exit 1); \
 	rm -rf "$(BUILD_DIR)/$(APP_ID)" "$(ARCHIVE)"; \
 	mkdir -p "$(BUILD_DIR)"; \
 	cp -a "$(APP_SRC)" "$(BUILD_DIR)/$(APP_ID)"; \
+	find "$(BUILD_DIR)/$(APP_ID)" -name '._*' -delete; \
 	tar -C "$(BUILD_DIR)" -czf "$(ARCHIVE)" "$(APP_ID)"; \
 	sh ./scripts/check-manifest.sh "$(ARCHIVE)"; \
 	echo "Wrote $(ARCHIVE)"

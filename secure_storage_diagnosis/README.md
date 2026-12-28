@@ -45,7 +45,7 @@ The file-ID tests in `make integration` use a fresh, network-isolated Nextcloud 
 
 ## Package and local install
 
-From the repository root, `make help` lists the targets. `make build` writes the installable archive. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. The archive has one top-level folder named `secure_storage_diagnosis` and no AppleDouble `._` members. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
 
 ## Limits
 

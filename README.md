@@ -10,4 +10,4 @@ Settled rules are in `docs/adr/`. Open work is in `docs/roadmap/`. Terms are in 
 
 See `secure_storage_diagnosis/README.md` for the dashboard, what the diagnosis app checks after install, and the local versus hosted limits.
 
-`make build` writes the installable archive and checks `appinfo/info.xml` against the official Nextcloud App Store schema. `make integration` repeats that packaging check. A local archive is not a Hetzner install.
+`make build` writes the installable archive and checks `appinfo/info.xml` against the official Nextcloud App Store schema. The archive has no AppleDouble `._` members. `make integration` repeats that packaging check. A local archive is not a Hetzner install.

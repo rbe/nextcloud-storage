@@ -3,3 +3,5 @@ apm_modules/
 .idea/
 docs/adr/index.toon
 docs/requirements-index.toon
+._*
+.DS_Store

@@ -38,6 +38,11 @@ if [ -n "$ARCHIVE" ]; then
     printf '%s\n' "$top" >&2
     exit 1
   fi
+  if awk -F/ '{ for (i = 1; i <= NF; i++) if ($i ~ /^\._/) found = 1 } END { exit found ? 0 : 1 }' "$tmpdir/list"; then
+    printf '%s\n' "check-manifest: archive must not contain AppleDouble ._ members" >&2
+    awk -F/ '{ for (i = 1; i <= NF; i++) if ($i ~ /^\._/) print }' "$tmpdir/list" >&2
+    exit 1
+  fi
   tar -C "$tmpdir" -xzf "$ARCHIVE"
   if [ ! -f "$tmpdir/$APP_ID/appinfo/info.xml" ]; then
     printf '%s\n' "check-manifest: packaged app is missing appinfo/info.xml" >&2

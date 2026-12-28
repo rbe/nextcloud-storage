@@ -86,6 +86,32 @@
   sh ./scripts/check-manifest.sh
 }
 
+@test "the diagnosis archive check rejects AppleDouble members" {
+  version=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' secure_storage_diagnosis/appinfo/info.xml)
+  mkdir -p "$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo"
+  cp secure_storage_diagnosis/appinfo/info.xml "$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo/info.xml"
+  cp secure_storage_diagnosis/LICENSE "$BATS_TEST_TMPDIR/secure_storage_diagnosis/LICENSE"
+  printf 'appledouble\n' >"$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo/._info.xml"
+  tar -C "$BATS_TEST_TMPDIR" -czf "$BATS_TEST_TMPDIR/secure_storage_diagnosis-$version.tar.gz" secure_storage_diagnosis
+  run sh ./scripts/check-manifest.sh "$BATS_TEST_TMPDIR/secure_storage_diagnosis-$version.tar.gz"
+  [ "$status" -ne 0 ]
+  printf '%s\n' "$output" | grep -F 'AppleDouble ._ members'
+}
+
+@test "make build omits AppleDouble files from the diagnosis archive" {
+  sidecar=secure_storage_diagnosis/appinfo/._info.xml
+  rm -f "$sidecar"
+  printf 'appledouble\n' >"$sidecar"
+  make --no-print-directory build
+  version=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' secure_storage_diagnosis/appinfo/info.xml)
+  tar -tzf "build/secure_storage_diagnosis-$version.tar.gz" >"$BATS_TEST_TMPDIR/list"
+  rm -f "$sidecar"
+  if grep -E '(^|/)\._' "$BATS_TEST_TMPDIR/list"; then
+    return 1
+  fi
+  grep -F 'secure_storage_diagnosis/appinfo/info.xml' "$BATS_TEST_TMPDIR/list"
+}
+
 @test "php diagnosis tests execute E2EE, replace, and scanner readiness behaviour" {
   php tests/php/run.php
 }

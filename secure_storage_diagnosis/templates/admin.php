@@ -9,7 +9,36 @@ $instanceUrl = is_array($dashboard['instance_url'] ?? null) ? $dashboard['instan
 $tests = is_array($dashboard['test_results'] ?? null) ? $dashboard['test_results'] : [];
 $e2ee = is_array($system['e2ee'] ?? null) ? $system['e2ee'] : [];
 $storage = is_array($system['primary_storage'] ?? null) ? $system['primary_storage'] : [];
+$facts = is_array($dashboard['system_facts'] ?? null) ? $dashboard['system_facts'] : [];
+$phpLimits = is_array($facts['php_limits'] ?? null) ? $facts['php_limits'] : [];
+$backgroundJobs = is_array($facts['background_jobs'] ?? null) ? $facts['background_jobs'] : [];
+$sse = is_array($facts['server_side_encryption'] ?? null) ? $facts['server_side_encryption'] : [];
+$locking = is_array($facts['file_locking'] ?? null) ? $facts['file_locking'] : [];
+$factApps = is_array($facts['apps'] ?? null) ? $facts['apps'] : [];
+$customApps = is_array($facts['custom_apps'] ?? null) ? $facts['custom_apps'] : [];
+$notMeasured = is_array($facts['not_measured'] ?? null) ? $facts['not_measured'] : [];
 $requirements = is_array($evaluation['requirements'] ?? null) ? $evaluation['requirements'] : [];
+
+$factText = static function (mixed $value, string $fallback = 'Unknown'): string {
+    if ($value === null || $value === '') {
+        return $fallback;
+    }
+    if (is_bool($value)) {
+        return $value ? 'Yes' : 'No';
+    }
+    return (string)$value;
+};
+
+$appFactLabel = static function (array $apps, string $appId): string {
+    $row = is_array($apps[$appId] ?? null) ? $apps[$appId] : [];
+    $state = (string)($row['state'] ?? 'unknown');
+    return match ($state) {
+        'enabled' => 'Enabled',
+        'disabled' => 'Installed and disabled',
+        'absent' => 'Not installed',
+        default => 'Unknown',
+    };
+};
 
 $statusLabel = static function (string $status): string {
     return match ($status) {
@@ -22,8 +51,8 @@ $statusLabel = static function (string $status): string {
 <div id="secure-storage-diagnosis" class="section">
     <h2>Secure Storage Diagnosis</h2>
     <p class="settings-hint">
-        This dashboard shows system status, Secure Storage suitability, and diagnosis test results.
-        Download JSON exports the same diagnosis report.
+        This dashboard shows system status, system facts, Secure Storage suitability, and diagnosis test results.
+        Download JSON exports the same combined diagnosis report.
         This app is not the storage app.
         A generic HTTPS 443 probe does not prove the scanner route. Connectivity is not scanner readiness, and a probe is not a scan.
     </p>
@@ -56,6 +85,42 @@ $statusLabel = static function (string $status): string {
             </dd>
             <dt>Primary storage</dt>
             <dd id="secure-storage-diagnosis-storage"><?php p((string)($storage['storage_label'] ?? 'Unknown storage')); ?></dd>
+        </dl>
+    </section>
+
+    <section id="secure-storage-diagnosis-system-facts" class="secure-storage-diagnosis-panel">
+        <h3>System facts</h3>
+        <p class="settings-hint">
+            Bounded host facts from public Nextcloud and PHP APIs. This is not the Nextcloud support report.
+            The administration-overview upload limit and any proxy body limit were not measured.
+        </p>
+        <dl>
+            <dt>PHP memory limit</dt>
+            <dd id="secure-storage-diagnosis-memory-limit"><?php p($factText($phpLimits['memory_limit'] ?? null)); ?></dd>
+            <dt>PHP max execution time</dt>
+            <dd id="secure-storage-diagnosis-max-execution-time"><?php p($factText($phpLimits['max_execution_time'] ?? null)); ?></dd>
+            <dt>PHP upload_max_filesize</dt>
+            <dd id="secure-storage-diagnosis-upload-max-filesize"><?php p($factText($phpLimits['upload_max_filesize'] ?? null)); ?></dd>
+            <dt>PHP post_max_size</dt>
+            <dd id="secure-storage-diagnosis-post-max-size"><?php p($factText($phpLimits['post_max_size'] ?? null)); ?></dd>
+            <dt>Background jobs</dt>
+            <dd id="secure-storage-diagnosis-background-jobs"><?php p($factText($backgroundJobs['mode'] ?? null)); ?></dd>
+            <dt>Server-side encryption</dt>
+            <dd id="secure-storage-diagnosis-sse"><?php p($factText($sse['state'] ?? null)); ?></dd>
+            <dt>File locking</dt>
+            <dd id="secure-storage-diagnosis-file-locking"><?php p($factText($locking['enabled'] ?? null)); ?></dd>
+            <dt>Locking memcache</dt>
+            <dd id="secure-storage-diagnosis-locking-memcache"><?php p($factText($locking['memcache_locking'] ?? null)); ?></dd>
+            <dt>encryption app</dt>
+            <dd id="secure-storage-diagnosis-app-encryption"><?php p($appFactLabel($factApps, 'encryption')); ?></dd>
+            <dt>files_external app</dt>
+            <dd id="secure-storage-diagnosis-app-files-external"><?php p($appFactLabel($factApps, 'files_external')); ?></dd>
+            <dt>Official antivirus app</dt>
+            <dd id="secure-storage-diagnosis-app-antivirus"><?php p($appFactLabel($factApps, 'files_antivirus')); ?></dd>
+            <dt>custom_apps writable</dt>
+            <dd id="secure-storage-diagnosis-custom-apps"><?php p($factText($customApps['state'] ?? null)); ?></dd>
+            <dt>Upload and proxy limits</dt>
+            <dd id="secure-storage-diagnosis-unmeasured-limits"><?php p($factText($notMeasured['note'] ?? null, 'The administration-overview upload limit and any proxy body limit were not measured.')); ?></dd>
         </dl>
     </section>
 

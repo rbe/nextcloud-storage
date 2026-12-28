@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\SecureStorageDiagnosis\Command;
 
 use OCA\SecureStorageDiagnosis\Service\DiagnosisRunner;
+use OCA\SecureStorageDiagnosis\Service\ReportExport;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -13,6 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class RunDiagnosisCommand extends Command {
     public function __construct(
         private DiagnosisRunner $diagnosisRunner,
+        private ReportExport $reportExport,
     ) {
         parent::__construct();
     }
@@ -41,7 +43,8 @@ class RunDiagnosisCommand extends Command {
             is_string($scannerToken) ? $scannerToken : null,
             $input->getOption('file-id-probe') === true,
         );
-        $output->writeln(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-        return $report['checks']['file_id_replace']['status'] === 'failed' ? self::FAILURE : self::SUCCESS;
+        $safe = $this->reportExport->withoutSecrets($report);
+        $output->writeln(json_encode($safe, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        return ($safe['checks']['file_id_replace']['status'] ?? '') === 'failed' ? self::FAILURE : self::SUCCESS;
     }
 }

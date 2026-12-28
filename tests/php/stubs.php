@@ -47,11 +47,21 @@ namespace OCP {
     }
 
     interface IConfig {
+        public function getSystemValue(string $key, mixed $default = null): mixed;
+
+        public function getSystemValueString(string $key, string $default = ''): string;
+
         public function getSystemValueBool(string $key, bool $default = false): bool;
 
         public function getAppValue(string $app, string $key, string $default = ''): string;
 
         public function setAppValue(string $app, string $key, string $value): void;
+    }
+}
+
+namespace OCP\Encryption {
+    interface IManager {
+        public function isEnabled(): bool;
     }
 }
 

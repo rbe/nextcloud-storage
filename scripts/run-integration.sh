@@ -47,8 +47,19 @@ report=$(podman exec -u www-data "$CONTAINER_NAME" php occ "$APP_ID:run" --user=
 printf '%s\n' "$report" | grep -F '"evaluation": "suitability"' >/dev/null
 printf '%s\n' "$report" | grep -F 'this is not a scan' >/dev/null
 printf '%s\n' "$report" | grep -F '"scan_complete"' >/dev/null
+printf '%s\n' "$report" | grep -F '"system_facts"' >/dev/null
+printf '%s\n' "$report" | grep -F '"memory_limit"' >/dev/null
+printf '%s\n' "$report" | grep -F '"upload_max_filesize"' >/dev/null
 if printf '%s\n' "$report" | grep -F 'scannerToken' >/dev/null; then
   printf '%s\n' "run-integration: OCC diagnosis report contains scannerToken" >&2
+  exit 1
+fi
+if printf '%s\n' "$report" | grep -F 'dbpassword' >/dev/null; then
+  printf '%s\n' "run-integration: OCC diagnosis report contains dbpassword" >&2
+  exit 1
+fi
+if printf '%s\n' "$report" | grep -F '"datadirectory"' >/dev/null; then
+  printf '%s\n' "run-integration: OCC diagnosis report contains datadirectory" >&2
   exit 1
 fi
 

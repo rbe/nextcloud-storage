@@ -9,9 +9,10 @@ Target: Nextcloud 34.0.6 and PHP 8.5.13. Public Nextcloud APIs only.
 Administration settings → Secure Storage Diagnosis shows:
 
 - System status from the existing diagnosis checks: Nextcloud version, PHP version, End-to-End Encryption app state, and primary storage type as far as public APIs can show it.
+- System facts from public Nextcloud and PHP APIs: PHP `memory_limit`, `max_execution_time`, `upload_max_filesize`, and `post_max_size` from the configured PHP values; background-job mode; server-side encryption on or off; file locking and the locking memcache class; whether `encryption`, `files_external`, and the official antivirus app `files_antivirus` are enabled, disabled, or absent; and whether `custom_apps` is writable. A fact that a public API cannot read is unknown. This section is not the Nextcloud support report. The administration-overview upload limit and any proxy body limit were not measured.
 - Secure Storage suitability. Each requirement is met, a limitation, or unknown, with the reason and the next step. The storage app is not built yet, so the evaluation does not report a pass for it. A probe is not a scan, a durable write, or Storage Share acceptance.
 - Test results after a run, including the URL this instance is reached at, the HTTPS URL when the instance is reached over HTTPS, the result of the HTTPS check, the optional file-ID replacement test, and the optional scanner HTTPS URL test result as a separate item.
-- Download JSON, which saves `secure-storage-diagnosis-report.json`. The file is the diagnosis report: generated time, target versions, runtime, checks, and the dashboard. Before a run, the file holds the current dashboard snapshot and marks the checks as not run. The export contains no scanner bearer token or other secret.
+- Download JSON, which saves `secure-storage-diagnosis-report.json`. The file is the combined diagnosis report: generated time, target versions, runtime, system facts, checks, and the dashboard. Before a run, the file holds the current dashboard snapshot, including system facts, and marks the checks as not run. The export contains no scanner bearer token, password, Redis password, data directory, or other secret.
 
 ## What it checks after install
 
@@ -23,6 +24,7 @@ From inside the instance, as an administrator:
 - Outbound filtering as far as requests from the instance can show it: HTTPS 443, HTTP 80, and HTTPS 8443.
 - Outbound-address stability as far as repeated requests during one run can show it.
 - Optionally, whether a Files API replace in private app data keeps the Nextcloud file ID and changes the stored bytes.
+- Bounded system facts listed under Dashboard. Public APIs do not measure the administration-overview upload limit or a proxy body limit.
 
 A generic HTTPS 443 probe does not prove the route to the user scanner. Long-term outbound-address stability is not proven by one run. Public APIs do not name the host disk or the provider product.
 
@@ -30,7 +32,7 @@ A generic HTTPS 443 probe does not prove the route to the user scanner. Long-ter
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
-Download JSON on the same page saves the diagnosis report. An administrator can also open `/apps/secure_storage_diagnosis/export`. Only an administrator can download the export. The file name is `secure-storage-diagnosis-report.json`.
+Download JSON on the same page saves the combined diagnosis report. An administrator can also open `/apps/secure_storage_diagnosis/export`. Only an administrator can download the export. The file name is `secure-storage-diagnosis-report.json`.
 
 Or `php occ secure_storage_diagnosis:run` inside the instance. `--scanner-url` adds the optional scanner check. Pass the scanner bearer token in `SCANNER_TOKEN`. Do not put the token in logs, on the dashboard, or in the JSON export. `--user` limits the primary storage check to one account. It does not limit the E2EE folder scan or authorize any file-ID test. A dashboard run and an OCC run both store the last report for the JSON export.
 

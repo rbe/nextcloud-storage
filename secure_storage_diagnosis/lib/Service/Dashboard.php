@@ -13,6 +13,7 @@ class Dashboard {
         private StorageProbe $storageProbe,
         private InstanceUrl $instanceUrl,
         private StorageAppEvaluation $storageAppEvaluation,
+        private SystemFacts $systemFacts,
         private IConfig $config,
     ) {
     }
@@ -35,6 +36,7 @@ class Dashboard {
         ];
         return [
             'system_status' => $systemStatus,
+            'system_facts' => $this->systemFacts->collect(),
             'storage_app_evaluation' => $this->storageAppEvaluation->evaluate($systemStatus, $instanceUrl, $testResults),
             'instance_url' => $instanceUrl,
             'test_results' => $testResults,

@@ -5,6 +5,7 @@
 # id: ADR-2026-12-27-j2b
 # id: ADR-2026-12-27-kxf
 # id: ADR-2026-12-28-gs8
+# id: ADR-2026-12-28-nu4
 
 @test "the repository check script accepts the pinned Secure Storage Diagnosis facts" {
   bash ./scripts/check-repository.sh
@@ -150,8 +151,8 @@
   fi
 }
 
-@test "Secure Storage Diagnosis 0.3.0 offers a JSON export beside the dashboard" {
-  grep -F '<version>0.3.0</version>' secure_storage_diagnosis/appinfo/info.xml
+@test "Secure Storage Diagnosis 0.4.0 offers a JSON export beside the dashboard" {
+  grep -F '<version>0.4.0</version>' secure_storage_diagnosis/appinfo/info.xml
   grep -F 'Download JSON' secure_storage_diagnosis/templates/admin.php
   grep -F 'secure-storage-diagnosis-export' secure_storage_diagnosis/templates/admin.php
   grep -F '/apps/secure_storage_diagnosis/export' secure_storage_diagnosis/js/admin.js
@@ -168,6 +169,39 @@
   grep -F "'scanner_token'" secure_storage_diagnosis/lib/Service/ReportExport.php
   grep -F 'withoutSecrets' secure_storage_diagnosis/lib/Service/DiagnosisRunner.php
   if grep -F 'scannerToken' secure_storage_diagnosis/lib/Service/LastReport.php; then
+    return 1
+  fi
+}
+
+@test "the dashboard and JSON export include bounded system facts" {
+  grep -F 'System facts' secure_storage_diagnosis/templates/admin.php
+  grep -F 'PHP memory limit' secure_storage_diagnosis/templates/admin.php
+  grep -F 'PHP max execution time' secure_storage_diagnosis/templates/admin.php
+  grep -F 'PHP upload_max_filesize' secure_storage_diagnosis/templates/admin.php
+  grep -F 'PHP post_max_size' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Background jobs' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Server-side encryption' secure_storage_diagnosis/templates/admin.php
+  grep -F 'File locking' secure_storage_diagnosis/templates/admin.php
+  grep -F 'Locking memcache' secure_storage_diagnosis/templates/admin.php
+  grep -F 'custom_apps writable' secure_storage_diagnosis/templates/admin.php
+  grep -F "'system_facts'" secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F "'system_facts'" secure_storage_diagnosis/lib/Service/DiagnosisRunner.php
+  grep -F 'withCurrentSystemFacts' secure_storage_diagnosis/lib/Service/DiagnosisRunner.php
+  grep -F 'memory_limit' secure_storage_diagnosis/lib/Service/SystemFacts.php
+  grep -F 'backgroundjobs_mode' secure_storage_diagnosis/lib/Service/SystemFacts.php
+  grep -F 'files_antivirus' secure_storage_diagnosis/lib/Service/SystemFacts.php
+  grep -F 'were not measured' secure_storage_diagnosis/lib/Service/SystemFacts.php
+  grep -F 'renderSystemFacts' secure_storage_diagnosis/js/admin.js
+}
+
+@test "the combined report keeps secrets out of OCC, the stored report, and the JSON export" {
+  grep -F 'withoutSecrets' secure_storage_diagnosis/lib/Command/RunDiagnosisCommand.php
+  grep -F "'dbpassword'" secure_storage_diagnosis/lib/Service/ReportExport.php
+  grep -F "'datadirectory'" secure_storage_diagnosis/lib/Service/ReportExport.php
+  if grep -F 'datadirectory' secure_storage_diagnosis/lib/Service/SystemFacts.php; then
+    return 1
+  fi
+  if grep -F "getSystemValue('redis'" secure_storage_diagnosis/lib/Service/SystemFacts.php; then
     return 1
   fi
 }

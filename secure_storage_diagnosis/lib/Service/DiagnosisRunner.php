@@ -40,6 +40,7 @@ class DiagnosisRunner {
             'file_id_replace' => $this->fileIdProbe->run($fileIdProbe),
         ];
 
+        $dashboard = $this->dashboard->withTestResults($checks, $userId);
         $report = [
             'generated_at' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
             'target' => [
@@ -51,8 +52,9 @@ class DiagnosisRunner {
                 'php_version' => PHP_VERSION,
                 'instance_id' => $this->config->getSystemValueString('instanceid', ''),
             ],
+            'system_facts' => $dashboard['system_facts'] ?? [],
             'checks' => $checks,
-            'dashboard' => $this->dashboard->withTestResults($checks, $userId),
+            'dashboard' => $dashboard,
         ];
         $this->lastReport->save($this->reportExport->withoutSecrets($report));
 
@@ -64,17 +66,28 @@ class DiagnosisRunner {
      */
     public function exportReport(?string $userId = null): array {
         $stored = $this->lastReport->read();
-        if ($stored !== null) {
-            return $this->reportExport->withoutSecrets($stored);
-        }
+        $report = $stored ?? $this->snapshotReport($userId);
+        return $this->reportExport->withoutSecrets($this->withCurrentSystemFacts($report, $userId));
+    }
 
-        return $this->reportExport->withoutSecrets($this->snapshotReport($userId));
+    /**
+     * @param array<string, mixed> $report
+     * @return array<string, mixed>
+     */
+    private function withCurrentSystemFacts(array $report, ?string $userId): array {
+        $facts = $this->dashboard->snapshot($userId)['system_facts'] ?? [];
+        $report['system_facts'] = $facts;
+        if (isset($report['dashboard']) && is_array($report['dashboard'])) {
+            $report['dashboard']['system_facts'] = $facts;
+        }
+        return $report;
     }
 
     /**
      * @return array<string, mixed>
      */
     private function snapshotReport(?string $userId): array {
+        $dashboard = $this->dashboard->snapshot($userId);
         return [
             'generated_at' => $this->timeFactory->getDateTime()->format(DATE_ATOM),
             'target' => [
@@ -86,11 +99,12 @@ class DiagnosisRunner {
                 'php_version' => PHP_VERSION,
                 'instance_id' => $this->config->getSystemValueString('instanceid', ''),
             ],
+            'system_facts' => $dashboard['system_facts'] ?? [],
             'checks' => [
                 'ran' => false,
                 'note' => 'Run diagnosis to collect test results, including the HTTPS check.',
             ],
-            'dashboard' => $this->dashboard->snapshot($userId),
+            'dashboard' => $dashboard,
         ];
     }
 }

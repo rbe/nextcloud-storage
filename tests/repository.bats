@@ -133,6 +133,14 @@
   fi
 }
 
+@test "the integration check looks for a scan phrase that the default OCC report contains" {
+  grep -F "this is not a scan" scripts/run-integration.sh
+  grep -F 'this is not a scan' secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php
+  if grep -F 'This is not a scan verdict' scripts/run-integration.sh; then
+    return 1
+  fi
+}
+
 @test "the file-ID checkbox stays on the diagnosis form without Nextcloud off-screen styling" {
   grep -F 'id="secure-storage-diagnosis-probe"' secure_storage_diagnosis/templates/admin.php
   grep -F 'for="secure-storage-diagnosis-probe"' secure_storage_diagnosis/templates/admin.php

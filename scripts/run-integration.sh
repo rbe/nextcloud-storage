@@ -66,4 +66,30 @@ fi
 installed=$(podman exec -u www-data "$CONTAINER_NAME" php occ app:list)
 printf '%s\n' "$installed" | grep -F "$APP_ID" >/dev/null
 
-printf '%s\n' "run-integration: packaging, XSD, install, and OCC diagnosis passed on the disposable local pod"
+# Prove remove clears leftover installed_version after the app folder is gone.
+podman exec "$CONTAINER_NAME" rm -rf /var/www/html/custom_apps/"$APP_ID"
+if podman exec -u www-data "$CONTAINER_NAME" php occ app:list | grep -F "$APP_ID" >/dev/null; then
+  printf '%s\n' "run-integration: app:list still lists $APP_ID after the folder was deleted" >&2
+  exit 1
+fi
+leftover_version=$(podman exec -u www-data "$CONTAINER_NAME" php occ config:app:get "$APP_ID" installed_version)
+if [ -z "$leftover_version" ]; then
+  printf '%s\n' "run-integration: installed_version was already gone before remove" >&2
+  exit 1
+fi
+make --no-print-directory diagnosis-remove
+if podman exec -u www-data "$CONTAINER_NAME" php occ config:app:get "$APP_ID" installed_version >/dev/null 2>&1; then
+  printf '%s\n' "run-integration: diagnosis-remove left installed_version in place" >&2
+  exit 1
+fi
+enabled_value=$(podman exec -u www-data "$CONTAINER_NAME" php occ config:app:get "$APP_ID" enabled 2>/dev/null || true)
+if [ "$enabled_value" = "yes" ]; then
+  printf '%s\n' "run-integration: diagnosis-remove left the admin install record enabled" >&2
+  exit 1
+fi
+if podman exec "$CONTAINER_NAME" test -d /var/www/html/custom_apps/"$APP_ID"; then
+  printf '%s\n' "run-integration: diagnosis-remove left the app folder in place" >&2
+  exit 1
+fi
+
+printf '%s\n' "run-integration: packaging, XSD, install, OCC diagnosis, and leftover remove passed on the disposable local pod"

@@ -58,6 +58,21 @@
   fi
 }
 
+@test "diagnosis-remove clears leftover installed_version even when the app folder is already gone" {
+  grep -F 'php occ app:remove $(APP_ID) || true' Makefile
+  grep -F 'php occ config:app:delete $(APP_ID) installed_version' Makefile
+  grep -F 'php occ config:app:delete $(APP_ID) enabled' Makefile
+  grep -F 'php occ config:app:get $(APP_ID) installed_version' Makefile
+  grep -F 'Secure Storage Diagnosis installed_version is still present' Makefile
+  grep -F 'Secure Storage Diagnosis admin install record is still enabled' Makefile
+  grep -F 'php occ app:remove secure_storage_diagnosis' Makefile
+  grep -F 'php occ config:app:delete secure_storage_diagnosis installed_version' Makefile
+  grep -F 'php occ config:app:delete secure_storage_diagnosis enabled' Makefile
+  grep -F 'php occ app:remove secure_storage_diagnosis' secure_storage_diagnosis/README.md
+  grep -F 'php occ config:app:delete secure_storage_diagnosis installed_version' secure_storage_diagnosis/README.md
+  grep -F 'php occ config:app:delete secure_storage_diagnosis enabled' secure_storage_diagnosis/README.md
+}
+
 @test "the Secure Storage Diagnosis dashboard names system status, suitability, and test results" {
   grep -F 'System status' secure_storage_diagnosis/templates/admin.php
   grep -F 'Secure Storage suitability' secure_storage_diagnosis/templates/admin.php

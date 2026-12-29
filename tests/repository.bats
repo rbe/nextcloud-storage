@@ -28,6 +28,36 @@
   grep -F 'dist: build' Makefile
 }
 
+@test "make help lists diagnosis-disable and diagnosis-remove" {
+  make --no-print-directory help >"$BATS_TEST_TMPDIR/help"
+  grep -F 'diagnosis-disable' "$BATS_TEST_TMPDIR/help"
+  grep -F 'diagnosis-remove' "$BATS_TEST_TMPDIR/help"
+  grep -F 'Disable Secure Storage Diagnosis on the local pod' "$BATS_TEST_TMPDIR/help"
+  grep -F 'Remove Secure Storage Diagnosis from the local pod' "$BATS_TEST_TMPDIR/help"
+}
+
+@test "diagnosis-disable disables Secure Storage Diagnosis on the local pod" {
+  grep -F 'diagnosis-disable: pod-status' Makefile
+  grep -F 'php occ app:disable $(APP_ID)' Makefile
+  grep -F 'php occ app:list --disabled | grep -F "$(APP_ID)"' Makefile
+}
+
+@test "diagnosis-remove removes Secure Storage Diagnosis from the local pod and keeps other Nextcloud data" {
+  grep -F 'diagnosis-remove: pod-status' Makefile
+  grep -F 'php occ app:disable $(APP_ID)' Makefile
+  grep -F 'php occ app:remove $(APP_ID)' Makefile
+  grep -F 'rm -rf /var/www/html/custom_apps/$(APP_ID)' Makefile
+  if grep -E 'diagnosis-remove:.*pod-down' Makefile; then
+    return 1
+  fi
+  if grep -F 'rm -rf /var/www/html/data' Makefile; then
+    return 1
+  fi
+  if grep -F 'rm -rf /var/www/html/custom_apps"' Makefile; then
+    return 1
+  fi
+}
+
 @test "the Secure Storage Diagnosis dashboard names system status, suitability, and test results" {
   grep -F 'System status' secure_storage_diagnosis/templates/admin.php
   grep -F 'Secure Storage suitability' secure_storage_diagnosis/templates/admin.php

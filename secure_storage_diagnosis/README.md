@@ -50,7 +50,7 @@ The file-ID tests in `make integration` use a fresh, network-isolated Nextcloud 
 
 ## Package and local install
 
-From the repository root, `make help` lists the targets. `make build` writes the installable archive. The archive has one top-level folder named `secure_storage_diagnosis` and no AppleDouble `._` members. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. The archive has one top-level folder named `secure_storage_diagnosis` and no AppleDouble `._` members. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-enable` enables an already copied app. `make diagnosis-disable` disables the app on that pod. `make diagnosis-remove` removes the installed app from that pod. If the app is enabled, remove disables it first. Remove deletes only Secure Storage Diagnosis and its files under `custom_apps`. It does not delete other Nextcloud data. After remove, `make diagnosis-install` can install a new archive. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
 
 ## Limits
 

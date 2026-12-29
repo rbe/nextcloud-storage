@@ -44,7 +44,7 @@ include .claude/skills/r-shell/shell.mk
 
 # help-group: Project
 
-.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable diagnosis-run
+.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable diagnosis-disable diagnosis-remove diagnosis-run
 
 dist: build ## Build the installable Secure Storage Diagnosis archive
 
@@ -151,6 +151,29 @@ diagnosis-install: dist pod-status ## Install and enable Secure Storage Diagnosi
 diagnosis-enable: pod-status ## Enable an already copied Secure Storage Diagnosis app on the local pod
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:enable $(APP_ID)
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)"
+
+diagnosis-disable: pod-status ## Disable Secure Storage Diagnosis on the local pod
+	podman exec -u www-data $(CONTAINER_NAME) php occ app:disable $(APP_ID)
+	podman exec -u www-data $(CONTAINER_NAME) php occ app:list --disabled | grep -F "$(APP_ID)"
+
+diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local pod
+	@listed=$$(podman exec -u www-data $(CONTAINER_NAME) php occ app:list); \
+	if printf '%s\n' "$$listed" | grep -F "$(APP_ID)" >/dev/null; then \
+		enabled=$$(podman exec -u www-data $(CONTAINER_NAME) php occ app:list --enabled); \
+		if printf '%s\n' "$$enabled" | grep -F "$(APP_ID)" >/dev/null; then \
+			podman exec -u www-data $(CONTAINER_NAME) php occ app:disable $(APP_ID); \
+		fi; \
+		podman exec -u www-data $(CONTAINER_NAME) php occ app:remove $(APP_ID); \
+	fi
+	podman exec $(CONTAINER_NAME) rm -rf /var/www/html/custom_apps/$(APP_ID)
+	@if podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)" >/dev/null; then \
+		echo "Secure Storage Diagnosis is still installed" >&2; \
+		exit 1; \
+	fi
+	@if podman exec $(CONTAINER_NAME) test -d /var/www/html/custom_apps/$(APP_ID); then \
+		echo "Secure Storage Diagnosis files are still present" >&2; \
+		exit 1; \
+	fi
 
 diagnosis-run: pod-status ## Run Secure Storage Diagnosis on the local pod
 	podman exec -u www-data --env SCANNER_TOKEN $(CONTAINER_NAME) php occ $(APP_ID):run --user=$(NEXTCLOUD_ADMIN_USER) $(if $(SCANNER_URL),--scanner-url=$(SCANNER_URL),)

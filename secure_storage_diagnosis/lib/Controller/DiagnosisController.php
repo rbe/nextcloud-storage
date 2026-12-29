@@ -34,7 +34,7 @@ class DiagnosisController extends Controller {
         $user = $this->userSession->getUser();
         $userId = $user?->getUID();
         $report = $this->diagnosisRunner->run($scannerUrl, $userId, $scannerToken, $fileIdProbe);
-        return new JSONResponse($report);
+        return new JSONResponse($this->reportExport->withoutSecrets($report));
     }
 
     #[NoCSRFRequired]

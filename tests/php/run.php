@@ -9,13 +9,16 @@ require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/E2eeProbe.p
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/OutboundProbe.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/ReportExport.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/LastReport.php';
+require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/SystemFacts.php';
 
 use OCA\SecureStorageDiagnosis\Service\E2eeProbe;
 use OCA\SecureStorageDiagnosis\Service\LastReport;
 use OCA\SecureStorageDiagnosis\Service\OutboundProbe;
 use OCA\SecureStorageDiagnosis\Service\ReportExport;
 use OCA\SecureStorageDiagnosis\Service\StorageAppEvaluation;
+use OCA\SecureStorageDiagnosis\Service\SystemFacts;
 use OCP\App\IAppManager;
+use OCP\Encryption\IManager;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
@@ -374,8 +377,26 @@ final class FakeConfig implements IConfig {
     /** @var array<string, string> */
     private array $appValues = [];
 
+    /** @param array<string, mixed> $systemValues */
+    public function __construct(
+        private array $systemValues = [],
+        array $appValues = [],
+    ) {
+        $this->appValues = $appValues;
+    }
+
+    public function getSystemValue(string $key, mixed $default = null): mixed {
+        return array_key_exists($key, $this->systemValues) ? $this->systemValues[$key] : $default;
+    }
+
+    public function getSystemValueString(string $key, string $default = ''): string {
+        $value = $this->getSystemValue($key, $default);
+        return is_string($value) ? $value : $default;
+    }
+
     public function getSystemValueBool(string $key, bool $default = false): bool {
-        return $default;
+        $value = $this->getSystemValue($key, $default);
+        return is_bool($value) ? $value : $default;
     }
 
     public function getAppValue(string $app, string $key, string $default = ''): string {
@@ -540,6 +561,123 @@ $lastReport->save($export->withoutSecrets($dirtyReport));
 $stored = $lastReport->read();
 expect_true(is_array($stored), 'a diagnosis run stores the last report');
 expect_true(!str_contains((string)json_encode($stored), $exampleToken), 'the stored report does not contain the scanner bearer token');
+
+final class FakeFactsAppManager implements IAppManager {
+    public function __construct(
+        private array $installedVersions,
+        private array $enabledApps,
+    ) {
+    }
+
+    public function getAppInstalledVersions(bool $onlyEnabled = false): array {
+        if ($onlyEnabled) {
+            $enabled = [];
+            foreach ($this->installedVersions as $appId => $version) {
+                if (in_array($appId, $this->enabledApps, true)) {
+                    $enabled[$appId] = $version;
+                }
+            }
+            return $enabled;
+        }
+        return $this->installedVersions;
+    }
+
+    public function isEnabledForAnyone(string $appId): bool {
+        return in_array($appId, $this->enabledApps, true);
+    }
+
+    public function getAppVersion(string $appId, bool $useCache = true): string {
+        return (string)($this->installedVersions[$appId] ?? '');
+    }
+
+    public function getInstalledApps() {
+        return $this->enabledApps;
+    }
+}
+
+final class FakeEncryptionManager implements IManager {
+    public function __construct(private bool $enabled) {
+    }
+
+    public function isEnabled(): bool {
+        return $this->enabled;
+    }
+}
+
+$customAppsDir = sys_get_temp_dir() . '/secure-storage-diagnosis-custom-apps-' . bin2hex(random_bytes(4));
+mkdir($customAppsDir);
+$secretPassword = 'example-redis-password';
+$secretDataDir = '/var/nc-data-secret';
+$factsConfig = new FakeConfig(
+    [
+        'filelocking.enabled' => true,
+        'memcache.locking' => '\\OC\\Memcache\\Redis',
+        'apps_paths' => [
+            ['path' => '/var/www/html/apps', 'url' => '/apps', 'writable' => false],
+            ['path' => $customAppsDir, 'url' => '/custom_apps', 'writable' => true],
+        ],
+        'redis' => ['host' => 'redis.example', 'password' => $secretPassword],
+        'datadirectory' => $secretDataDir,
+        'dbpassword' => 'example-db-password',
+    ],
+    [
+        'core/backgroundjobs_mode' => 'cron',
+        'core/lastcron' => '1766900000',
+    ],
+);
+$facts = new SystemFacts(
+    $factsConfig,
+    new FakeFactsAppManager(
+        [
+            'encryption' => '2.20.0',
+            'files_external' => '1.24.0',
+        ],
+        [],
+    ),
+    new FakeEncryptionManager(false),
+);
+$collected = $facts->collect();
+$encodedFacts = (string)json_encode($collected);
+function configuredIni(string $key): ?string {
+    $configured = get_cfg_var($key);
+    if (is_string($configured) && $configured !== '') {
+        return $configured;
+    }
+    $value = ini_get($key);
+    return ($value === false || $value === '') ? null : $value;
+}
+expect_true(($collected['php_limits']['memory_limit'] ?? null) === configuredIni('memory_limit'), 'system facts include PHP memory_limit');
+expect_true(($collected['php_limits']['max_execution_time'] ?? null) === configuredIni('max_execution_time'), 'system facts include PHP max_execution_time');
+expect_true(($collected['php_limits']['upload_max_filesize'] ?? null) === configuredIni('upload_max_filesize'), 'system facts include PHP upload_max_filesize');
+expect_true(($collected['php_limits']['post_max_size'] ?? null) === configuredIni('post_max_size'), 'system facts include PHP post_max_size');
+expect_true(($collected['background_jobs']['mode'] ?? '') === 'cron', 'system facts include cron background-job mode');
+expect_true(($collected['server_side_encryption']['state'] ?? '') === 'off', 'system facts report server-side encryption off');
+expect_true(($collected['file_locking']['enabled'] ?? null) === true, 'system facts report file locking on');
+expect_true(($collected['file_locking']['memcache_locking'] ?? '') === '\\OC\\Memcache\\Redis', 'system facts include the locking memcache class');
+expect_true(($collected['apps']['encryption']['state'] ?? '') === 'disabled', 'system facts report the encryption app disabled');
+expect_true(($collected['apps']['files_external']['state'] ?? '') === 'disabled', 'system facts report files_external disabled');
+expect_true(($collected['apps']['files_antivirus']['state'] ?? '') === 'absent', 'system facts report the official antivirus app absent');
+expect_true(($collected['custom_apps']['writable'] ?? null) === true, 'system facts report custom_apps writable');
+expect_true(($collected['not_measured']['administration_overview_upload_limit'] ?? true) === false, 'system facts do not claim the administration-overview upload limit was measured');
+expect_true(($collected['not_measured']['proxy_body_limit'] ?? true) === false, 'system facts do not claim a proxy body limit was measured');
+expect_true(!str_contains($encodedFacts, $secretPassword), 'system facts do not contain the Redis password');
+expect_true(!str_contains($encodedFacts, $secretDataDir), 'system facts do not contain the data directory');
+expect_true(!str_contains($encodedFacts, 'example-db-password'), 'system facts do not contain the database password');
+expect_true(!array_key_exists('redis', $collected), 'system facts do not dump Redis config');
+expect_true(!array_key_exists('datadirectory', $collected), 'system facts do not dump the data directory');
+
+$secretExport = $export->encode([
+    'system_facts' => $collected,
+    'dbpassword' => 'example-db-password',
+    'datadirectory' => $secretDataDir,
+    'redis' => ['password' => $secretPassword],
+    'dashboard' => ['system_facts' => $collected],
+]);
+expect_true(str_contains($secretExport, '"memory_limit"'), 'JSON export includes system facts');
+expect_true(!str_contains($secretExport, 'example-db-password'), 'JSON export drops the database password');
+expect_true(!str_contains($secretExport, $secretDataDir), 'JSON export drops the data directory');
+expect_true(!str_contains($secretExport, $secretPassword), 'JSON export drops the Redis password');
+rmdir($customAppsDir);
 
 if ($failures > 0) {
     fwrite(STDERR, "php tests failed: $failures\n");

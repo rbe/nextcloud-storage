@@ -64,6 +64,49 @@
         });
     }
 
+    function appFactLabel(apps, appId) {
+        const row = (apps && apps[appId]) || {};
+        if (row.state === 'enabled' || row.enabled) {
+            return 'Enabled';
+        }
+        if (row.state === 'disabled' || row.installed) {
+            return 'Installed and disabled';
+        }
+        if (row.state === 'absent' || row.installed === false) {
+            return 'Not installed';
+        }
+        return 'Unknown';
+    }
+
+    function renderSystemFacts(facts) {
+        const phpLimits = facts.php_limits || {};
+        const backgroundJobs = facts.background_jobs || {};
+        const sse = facts.server_side_encryption || {};
+        const locking = facts.file_locking || {};
+        const apps = facts.apps || {};
+        const customApps = facts.custom_apps || {};
+        const notMeasured = facts.not_measured || {};
+        const set = function (id, value, fallback) {
+            const node = document.getElementById(id);
+            if (node) {
+                node.textContent = text(value, fallback);
+            }
+        };
+        set('secure-storage-diagnosis-memory-limit', phpLimits.memory_limit, 'Unknown');
+        set('secure-storage-diagnosis-max-execution-time', phpLimits.max_execution_time, 'Unknown');
+        set('secure-storage-diagnosis-upload-max-filesize', phpLimits.upload_max_filesize, 'Unknown');
+        set('secure-storage-diagnosis-post-max-size', phpLimits.post_max_size, 'Unknown');
+        set('secure-storage-diagnosis-background-jobs', backgroundJobs.mode, 'Unknown');
+        set('secure-storage-diagnosis-sse', sse.state, 'Unknown');
+        set('secure-storage-diagnosis-file-locking', locking.enabled === true ? 'Yes' : (locking.enabled === false ? 'No' : 'Unknown'), 'Unknown');
+        set('secure-storage-diagnosis-locking-memcache', locking.memcache_locking, 'Unknown');
+        set('secure-storage-diagnosis-app-encryption', appFactLabel(apps, 'encryption'), 'Unknown');
+        set('secure-storage-diagnosis-app-files-external', appFactLabel(apps, 'files_external'), 'Unknown');
+        set('secure-storage-diagnosis-app-antivirus', appFactLabel(apps, 'files_antivirus'), 'Unknown');
+        set('secure-storage-diagnosis-custom-apps', customApps.state, 'Unknown');
+        set('secure-storage-diagnosis-unmeasured-limits', notMeasured.note, 'The administration-overview upload limit and any proxy body limit were not measured.');
+    }
+
     function renderDashboard(dashboard) {
         const system = dashboard.system_status || {};
         const evaluation = dashboard.storage_app_evaluation || {};
@@ -71,6 +114,7 @@
         const tests = dashboard.test_results || {};
         const e2ee = system.e2ee || {};
         const storage = system.primary_storage || {};
+        renderSystemFacts(dashboard.system_facts || {});
 
         const nc = document.getElementById('secure-storage-diagnosis-nc-version');
         const php = document.getElementById('secure-storage-diagnosis-php-version');

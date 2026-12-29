@@ -16,6 +16,11 @@ class ReportExport {
         'secret',
         'authorization',
         'bearer',
+        'dbpassword',
+        'passwordsalt',
+        'smtppassword',
+        'redispassword',
+        'datadirectory',
     ];
 
     /**

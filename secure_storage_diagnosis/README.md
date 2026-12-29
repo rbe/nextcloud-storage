@@ -52,6 +52,22 @@ The file-ID tests in `make integration` use a fresh, network-isolated Nextcloud 
 
 From the repository root, `make help` lists the targets. `make build` writes the installable archive. The archive has one top-level folder named `secure_storage_diagnosis` and no AppleDouble `._` members. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-enable` enables an already copied app. `make diagnosis-disable` disables the app on that pod. `make diagnosis-remove` removes the installed app from that pod. If the app is enabled, remove disables it first. Remove deletes only Secure Storage Diagnosis and its files under `custom_apps`. It does not delete other Nextcloud data. After remove, `make diagnosis-install` can install a new archive. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
 
+## Remove leftover install record
+
+Nextcloud stores one `installed_version` per app id. Deleting the app folder does not clear that record. `php occ app:remove secure_storage_diagnosis` is the normal uninstall. If the files are already gone, `php occ app:list` may omit the app, and `app:remove` prints `App 'secure_storage_diagnosis' is not installed. Nothing to remove.` A successful `app:remove` still leaves `installed_version`. Instance admin reads the version from leftover `info.xml` files, so leftover 0.2.0 files can still show 0.2.0 while `installed_version` is 0.4.0.
+
+On the local pod, `make diagnosis-remove` runs the uninstall and then clears the leftover record. After remove it fails if `installed_version` is still present or admin still shows the app as enabled.
+
+To clear the leftover record by hand inside the instance:
+
+```
+php occ app:remove secure_storage_diagnosis
+php occ config:app:delete secure_storage_diagnosis installed_version
+php occ config:app:delete secure_storage_diagnosis enabled
+```
+
+If `app:remove` cannot run because the files are gone, run the two `config:app:delete` commands. Then confirm that `php occ config:app:get secure_storage_diagnosis installed_version` fails and that admin no longer lists the app.
+
 ## Limits
 
 This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload.

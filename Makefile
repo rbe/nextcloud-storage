@@ -157,7 +157,16 @@ diagnosis-disable: pod-status ## Disable Secure Storage Diagnosis on the local p
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:disable $(APP_ID)
 	podman exec -u www-data $(CONTAINER_NAME) php occ app:list --disabled | grep -F "$(APP_ID)"
 
-diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local pod
+diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local pod and clear leftover installed_version
+	@# Nextcloud stores one installed_version per app id. Deleting the folder does not clear that record.
+	@# occ app:remove is the normal uninstall. If the files are already gone, occ app:list may omit the app,
+	@# and app:remove prints: App 'secure_storage_diagnosis' is not installed. Nothing to remove.
+	@# A successful app:remove still leaves installed_version. Admin reads leftover info.xml, so leftover
+	@# 0.2.0 files can still show 0.2.0 while installed_version is 0.4.0.
+	@# Hand commands inside the instance:
+	@#   php occ app:remove secure_storage_diagnosis
+	@#   php occ config:app:delete secure_storage_diagnosis installed_version
+	@#   php occ config:app:delete secure_storage_diagnosis enabled
 	@listed=$$(podman exec -u www-data $(CONTAINER_NAME) php occ app:list); \
 	if printf '%s\n' "$$listed" | grep -F "$(APP_ID)" >/dev/null; then \
 		enabled=$$(podman exec -u www-data $(CONTAINER_NAME) php occ app:list --enabled); \
@@ -165,7 +174,11 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 			podman exec -u www-data $(CONTAINER_NAME) php occ app:disable $(APP_ID); \
 		fi; \
 		podman exec -u www-data $(CONTAINER_NAME) php occ app:remove $(APP_ID); \
+	else \
+		podman exec -u www-data $(CONTAINER_NAME) php occ app:remove $(APP_ID) || true; \
 	fi
+	podman exec -u www-data $(CONTAINER_NAME) php occ config:app:delete $(APP_ID) installed_version
+	podman exec -u www-data $(CONTAINER_NAME) php occ config:app:delete $(APP_ID) enabled
 	podman exec $(CONTAINER_NAME) rm -rf /var/www/html/custom_apps/$(APP_ID)
 	@if podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)" >/dev/null; then \
 		echo "Secure Storage Diagnosis is still installed" >&2; \
@@ -173,6 +186,15 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 	fi
 	@if podman exec $(CONTAINER_NAME) test -d /var/www/html/custom_apps/$(APP_ID); then \
 		echo "Secure Storage Diagnosis files are still present" >&2; \
+		exit 1; \
+	fi
+	@if podman exec -u www-data $(CONTAINER_NAME) php occ config:app:get $(APP_ID) installed_version >/dev/null 2>&1; then \
+		echo "Secure Storage Diagnosis installed_version is still present" >&2; \
+		exit 1; \
+	fi
+	@enabled_value=$$(podman exec -u www-data $(CONTAINER_NAME) php occ config:app:get $(APP_ID) enabled 2>/dev/null || true); \
+	if [ "$$enabled_value" = "yes" ]; then \
+		echo "Secure Storage Diagnosis admin install record is still enabled" >&2; \
 		exit 1; \
 	fi
 

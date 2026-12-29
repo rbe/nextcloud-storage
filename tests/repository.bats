@@ -246,3 +246,22 @@
     return 1
   fi
 }
+
+@test "make clean removes every Secure Storage Diagnosis archive and keeps gate artifacts" {
+  version=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' secure_storage_diagnosis/appinfo/info.xml)
+  mkdir -p build/secure_storage_diagnosis build/coverage build/logs build/host-tools
+  printf 'old\n' >build/secure_storage_diagnosis-0.0.0.tar.gz
+  printf 'current\n' >"build/secure_storage_diagnosis-${version}.tar.gz"
+  printf 'keep\n' >build/gates.ok
+  printf 'keep\n' >build/coverage/keep
+  printf 'keep\n' >build/logs/keep
+  printf 'keep\n' >build/host-tools/keep
+  make --no-print-directory clean
+  [ ! -e build/secure_storage_diagnosis-0.0.0.tar.gz ]
+  [ ! -e "build/secure_storage_diagnosis-${version}.tar.gz" ]
+  [ ! -e build/secure_storage_diagnosis ]
+  [ -e build/gates.ok ]
+  [ -e build/coverage/keep ]
+  [ -e build/logs/keep ]
+  [ -e build/host-tools/keep ]
+}

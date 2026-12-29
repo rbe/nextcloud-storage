@@ -48,8 +48,9 @@ include .claude/skills/r-shell/shell.mk
 
 dist: build ## Build the installable Secure Storage Diagnosis archive
 
-clean: ## Remove the Secure Storage Diagnosis archive and its staging folder
-	rm -rf "$(BUILD_DIR)/$(APP_ID)" "$(ARCHIVE)"
+clean: ## Remove every Secure Storage Diagnosis archive and the staging folder
+	rm -rf "$(BUILD_DIR)/$(APP_ID)"
+	rm -f "$(BUILD_DIR)/$(APP_ID)-"*.tar.gz
 
 image: ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
 	podman build --file podman/Containerfile --tag $(IMAGE_NAME) .

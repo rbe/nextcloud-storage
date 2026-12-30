@@ -133,11 +133,34 @@
   sh ./scripts/check-manifest.sh
 }
 
+@test "Secure Storage Diagnosis ships App Store changelog, screenshots, and documentation URLs" {
+  grep -E '^## 0\.4\.0' secure_storage_diagnosis/CHANGELOG.md
+  grep -F 'GNU AFFERO GENERAL PUBLIC LICENSE' secure_storage_diagnosis/LICENSE
+  grep -F '<admin>https://github.com/rbe/nextcloud-storage/blob/main/secure_storage_diagnosis/README.md</admin>' secure_storage_diagnosis/appinfo/info.xml
+  grep -F '<website>https://github.com/rbe/nextcloud-storage</website>' secure_storage_diagnosis/appinfo/info.xml
+  grep -F 'https://raw.githubusercontent.com/rbe/nextcloud-storage/main/secure_storage_diagnosis/img/screenshot-dashboard.png' secure_storage_diagnosis/appinfo/info.xml
+  grep -F 'https://raw.githubusercontent.com/rbe/nextcloud-storage/main/secure_storage_diagnosis/img/screenshot-system-facts.png' secure_storage_diagnosis/appinfo/info.xml
+  test -f secure_storage_diagnosis/img/screenshot-dashboard.png
+  test -f secure_storage_diagnosis/img/screenshot-system-facts.png
+}
+
+@test "the diagnosis archive check requires CHANGELOG.md for the packaged version" {
+  version=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' secure_storage_diagnosis/appinfo/info.xml)
+  mkdir -p "$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo"
+  cp secure_storage_diagnosis/appinfo/info.xml "$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo/info.xml"
+  cp secure_storage_diagnosis/LICENSE "$BATS_TEST_TMPDIR/secure_storage_diagnosis/LICENSE"
+  tar -C "$BATS_TEST_TMPDIR" -czf "$BATS_TEST_TMPDIR/secure_storage_diagnosis-$version.tar.gz" secure_storage_diagnosis
+  run sh ./scripts/check-manifest.sh "$BATS_TEST_TMPDIR/secure_storage_diagnosis-$version.tar.gz"
+  [ "$status" -ne 0 ]
+  printf '%s\n' "$output" | grep -F 'CHANGELOG.md'
+}
+
 @test "the diagnosis archive check rejects AppleDouble members" {
   version=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' secure_storage_diagnosis/appinfo/info.xml)
   mkdir -p "$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo"
   cp secure_storage_diagnosis/appinfo/info.xml "$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo/info.xml"
   cp secure_storage_diagnosis/LICENSE "$BATS_TEST_TMPDIR/secure_storage_diagnosis/LICENSE"
+  cp secure_storage_diagnosis/CHANGELOG.md "$BATS_TEST_TMPDIR/secure_storage_diagnosis/CHANGELOG.md"
   printf 'appledouble\n' >"$BATS_TEST_TMPDIR/secure_storage_diagnosis/appinfo/._info.xml"
   tar -C "$BATS_TEST_TMPDIR" -czf "$BATS_TEST_TMPDIR/secure_storage_diagnosis-$version.tar.gz" secure_storage_diagnosis
   run sh ./scripts/check-manifest.sh "$BATS_TEST_TMPDIR/secure_storage_diagnosis-$version.tar.gz"

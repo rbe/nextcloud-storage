@@ -9,10 +9,16 @@
     <licence>AGPL-3.0-or-later</licence>
     <author>Secure Storage project</author>
     <namespace>SecureStorageDiagnosis</namespace>
+    <documentation>
+        <admin>https://github.com/rbe/nextcloud-storage/blob/main/secure_storage_diagnosis/README.md</admin>
+    </documentation>
     <category>tools</category>
     <category>monitoring</category>
+    <website>https://github.com/rbe/nextcloud-storage</website>
     <bugs>https://github.com/rbe/nextcloud-storage/issues</bugs>
     <repository>https://github.com/rbe/nextcloud-storage</repository>
+    <screenshot>https://raw.githubusercontent.com/rbe/nextcloud-storage/main/secure_storage_diagnosis/img/screenshot-dashboard.png</screenshot>
+    <screenshot>https://raw.githubusercontent.com/rbe/nextcloud-storage/main/secure_storage_diagnosis/img/screenshot-system-facts.png</screenshot>
     <dependencies>
         <php min-version="8.2" min-int-size="64"/>
         <nextcloud min-version="34" max-version="34"/>

@@ -50,7 +50,7 @@ The file-ID tests in `make integration` use a fresh, network-isolated Nextcloud 
 
 ## Package and local install
 
-From the repository root, `make help` lists the targets. `make build` writes the installable archive. The archive has one top-level folder named `secure_storage_diagnosis` and no AppleDouble `._` members. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-enable` enables an already copied app. `make diagnosis-disable` disables the app on that pod. `make diagnosis-remove` removes the installed app from that pod. If the app is enabled, remove disables it first. Remove deletes only Secure Storage Diagnosis and its files under `custom_apps`. It does not delete other Nextcloud data. After remove, `make diagnosis-install` can install a new archive. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
+From the repository root, `make help` lists the targets. `make build` writes the installable archive. The archive has one top-level folder named `secure_storage_diagnosis`, `LICENSE`, `CHANGELOG.md`, and no AppleDouble `._` members. `make diagnosis-install` installs and enables the app on the local pod. `make diagnosis-enable` enables an already copied app. `make diagnosis-disable` disables the app on that pod. `make diagnosis-remove` removes the installed app from that pod. If the app is enabled, remove disables it first. Remove deletes only Secure Storage Diagnosis and its files under `custom_apps`. It does not delete other Nextcloud data. After remove, `make diagnosis-install` can install a new archive. `make diagnosis-run` runs the diagnosis on that pod. `SCANNER_URL` and `SCANNER_TOKEN` pass the optional scanner URL and bearer token.
 
 ## Remove leftover install record
 
@@ -70,6 +70,6 @@ If `app:remove` cannot run because the files are gone, run the two `config:app:d
 
 ## Limits
 
-This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload.
+This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload. Store metadata lives in `appinfo/info.xml` and `CHANGELOG.md`. The App Store reads those files from the signed release archive.
 
 Local Podman uses SQLite and HTTP on `http://127.0.0.1:8081/`. Storage Share uses Redis, HTTPS, and the Hetzner catalog. A local pass is not hosted acceptance. `make pod-restart` keeps the local container data. `make pod-down` removes the container. `make pod-status` checks that Nextcloud is installed and not in maintenance, besides the pinned versions. `make integration` validates the packaged manifest against the official Nextcloud XSD and, when the disposable local pod is present, installs the app and runs OCC diagnosis.

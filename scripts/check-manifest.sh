@@ -24,6 +24,15 @@ fi
 
 xmllint --noout --schema "$XSD" "$INFO_XML"
 
+if [ ! -f "$ROOT/$APP_ID/CHANGELOG.md" ]; then
+  printf '%s\n' "check-manifest: missing $ROOT/$APP_ID/CHANGELOG.md" >&2
+  exit 1
+fi
+if [ ! -f "$ROOT/$APP_ID/LICENSE" ]; then
+  printf '%s\n' "check-manifest: missing $ROOT/$APP_ID/LICENSE" >&2
+  exit 1
+fi
+
 if [ -n "$ARCHIVE" ]; then
   if [ ! -f "$ARCHIVE" ]; then
     printf '%s\n' "check-manifest: missing archive $ARCHIVE" >&2
@@ -50,6 +59,15 @@ if [ -n "$ARCHIVE" ]; then
   fi
   if [ ! -f "$tmpdir/$APP_ID/LICENSE" ]; then
     printf '%s\n' "check-manifest: packaged app is missing LICENSE" >&2
+    exit 1
+  fi
+  if [ ! -f "$tmpdir/$APP_ID/CHANGELOG.md" ]; then
+    printf '%s\n' "check-manifest: packaged app is missing CHANGELOG.md" >&2
+    exit 1
+  fi
+  version=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' "$tmpdir/$APP_ID/appinfo/info.xml")
+  if ! grep -F "## $version" "$tmpdir/$APP_ID/CHANGELOG.md" >/dev/null; then
+    printf '%s\n' "check-manifest: CHANGELOG.md has no heading for version $version" >&2
     exit 1
   fi
   xmllint --noout --schema "$XSD" "$tmpdir/$APP_ID/appinfo/info.xml"

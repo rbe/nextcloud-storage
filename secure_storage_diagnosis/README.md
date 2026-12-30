@@ -1,6 +1,6 @@
 # Secure Storage Diagnosis
 
-Admin diagnosis dashboard for Storage Share checks. This is not the storage app.
+Admin diagnosis dashboard for Storage Share checks. This app is part of Secure Storage. It is released and maintained.
 
 Target: Nextcloud 34.0.6 and PHP 8.5.13. Public Nextcloud APIs only.
 
@@ -70,6 +70,6 @@ If `app:remove` cannot run because the files are gone, run the two `config:app:d
 
 ## Limits
 
-This app is not published to the App Store and is not deployed to Hetzner by this repository. Running it on Storage Share is a later install step. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload. Store metadata lives in `appinfo/info.xml` and `CHANGELOG.md`. The App Store reads those files from the signed release archive.
+Secure Storage Diagnosis is released and maintained as part of Secure Storage. The current 0.4.0 archive is not listed on the App Store yet. The owner creates the store account, the certificate, the signature, and the upload. This repository does not deploy the app to Hetzner. After the listing exists, install it from the share Apps menu. The share catalog is `https://apps.your-storageshare.de`. A public listing on `https://apps.nextcloud.com` may still need a Hetzner catalog step. Hetzner documents no custom-app upload. Store metadata lives in `appinfo/info.xml` and `CHANGELOG.md`. The App Store reads those files from the signed release archive.
 
 Local Podman uses SQLite and HTTP on `http://127.0.0.1:8081/`. Storage Share uses Redis, HTTPS, and the Hetzner catalog. A local pass is not hosted acceptance. `make pod-restart` keeps the local container data. `make pod-down` removes the container. `make pod-status` checks that Nextcloud is installed and not in maintenance, besides the pinned versions. `make integration` validates the packaged manifest against the official Nextcloud XSD and, when the disposable local pod is present, installs the app and runs OCC diagnosis.

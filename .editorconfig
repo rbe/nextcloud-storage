@@ -28,3 +28,9 @@ indent_size = 4
 [scripts/nextcloud-apps-info.xsd]
 indent_style = unset
 indent_size = unset
+
+# Official GNU AGPL-3.0 text, kept as published.
+[{LICENSE,**/LICENSE}]
+indent_style = unset
+indent_size = unset
+trim_trailing_whitespace = unset

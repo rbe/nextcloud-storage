@@ -34,7 +34,7 @@ The adoption report shows the owner how far each project follows this collection
 </rules>
 
 <output>
-- Title `RalfSkills adoption audit`, the date and time, the tag, and the number of projects.
+- Title `Regelwerk adoption audit`, the date and time, the tag, and the number of projects.
 - Summary: at most 5 bold lead sentences, each with one fact.
 - `What changed since the previous report`, if there is a previous report.
 - `Projects`: one table row for each project: project, pin, CI of the newest run on the default branch, open pull requests, host port.

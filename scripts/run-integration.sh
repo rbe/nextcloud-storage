@@ -8,15 +8,12 @@ ROOT=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
 APP_ID=secure_storage_diagnosis
-VERSION=$(sed -n 's/.*<version>\(.*\)<\/version>.*/\1/p' "$APP_ID/appinfo/info.xml")
-ARCHIVE="build/$APP_ID-$VERSION.tar.gz"
 POD_NAME=${POD_NAME:-nextcloud-local}
 CONTAINER_NAME=${CONTAINER_NAME:-nextcloud-local-app}
 HOST_PORT=${HOST_PORT:-8081}
 
-sh ./scripts/check-manifest.sh
+# make build validates info.xml and the archive with check-manifest.sh.
 make --no-print-directory build
-sh ./scripts/check-manifest.sh "$ARCHIVE"
 
 if ! command -v podman >/dev/null 2>&1; then
   printf '%s\n' "run-integration: packaging and XSD checks passed. Disposable Nextcloud 34 tests were not run because Podman is not available."

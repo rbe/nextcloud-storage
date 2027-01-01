@@ -6,13 +6,26 @@ ARCHIVE := $(BUILD_DIR)/$(APP_ID)-$(VERSION).tar.gz
 
 POD_NAME ?= nextcloud-local
 CONTAINER_NAME ?= nextcloud-local-app
-IMAGE_NAME ?= localhost/nextcloud-storage-local:34.0.6
+# make image builds the local Nextcloud. It is no delivery, and nothing
+# publishes it. IMAGE_NAME belongs to the shared makefiles.
+CONTAINERFILE = podman/Containerfile
+LOCAL_IMAGE ?= localhost/nextcloud-storage-local:34.0.6
 HOST_PORT ?= 8081
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
 
 SHELL_FILES = scripts/check-repository.sh scripts/check-manifest.sh scripts/run-integration.sh scripts/test-file-id.sh
 SHELL_TESTS = tests
+
+# The tests need PHP, xmllint, and make beside bats and kcov, so these tools
+# run in the tool image of tools/Containerfile. In that container make runs in
+# host mode, because the image holds the tools and no Podman.
+ifneq ($(TOOLS),host)
+APP_TOOLS = $(TOOL_RUN) $(TOOL_IMAGE)
+BATS = podman run --quiet $(SHELL_OPTS) -e TOOLS=host $(TOOL_IMAGE) bats
+KCOV = podman run --quiet $(SHELL_OPTS) -e TOOLS=host $(TOOL_IMAGE) kcov
+KCOV_BATS = bats
+endif
 
 SETUP_CMD = true
 BUILD_CMD = set -eu; \
@@ -23,15 +36,15 @@ BUILD_CMD = set -eu; \
 	cp -a "$(APP_SRC)" "$(BUILD_DIR)/$(APP_ID)"; \
 	find "$(BUILD_DIR)/$(APP_ID)" -name '._*' -delete; \
 	tar -C "$(BUILD_DIR)" -czf "$(ARCHIVE)" "$(APP_ID)"; \
-	sh ./scripts/check-manifest.sh "$(ARCHIVE)"; \
+	$(APP_TOOLS) sh ./scripts/check-manifest.sh "$(ARCHIVE)"; \
 	echo "Wrote $(ARCHIVE)"
-TEST_CMD = set -eu; $(BATS) -r $(SHELL_TESTS); php tests/php/run.php
+TEST_CMD = set -eu; $(BATS) -r $(SHELL_TESTS); $(APP_TOOLS) php tests/php/run.php
 INTEGRATION_CMD = sh ./scripts/run-integration.sh && $(THIS_MAKE) image && \
 	podman run --rm --network=none --user www-data --entrypoint sh \
 		-v "$(CURDIR)/$(APP_SRC)":/diagnosis:ro,Z \
 		-v "$(CURDIR)/scripts/test-file-id.sh":/test-file-id.sh:ro,Z \
 		-v "$(CURDIR)/tests/file-id.php":/file-id.php:ro,Z \
-		$(IMAGE_NAME) /test-file-id.sh
+		$(LOCAL_IMAGE) /test-file-id.sh
 FORMAT_CMD = $(SHFMT) -d $(SHELL_FILES) $(SHELL_TESTS)
 FORMAT_FIX_CMD = $(SHFMT) -w $(SHELL_FILES) $(SHELL_TESTS)
 LINT_CMD = $(SHELLCHECK) -x $(SHELL_FILES)
@@ -39,22 +52,18 @@ COVERAGE_CMD = $(SHELL_COVERAGE)
 TEST_CHANGED_RUNNER = $(BATS)
 HOST_TARGETS = pod-status
 
-include .claude/skills/r-project-setup/project.mk
+include .claude/skills/r-github-pipeline/sdlc.mk
 include .claude/skills/r-shell/shell.mk
 
 # help-group: Project
 
-.PHONY: dist clean image pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable diagnosis-disable diagnosis-remove diagnosis-run
+.PHONY: dist clean pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable diagnosis-disable diagnosis-remove diagnosis-run
 
 dist: build ## Build the installable Secure Storage Diagnosis archive
 
 clean: ## Remove every Secure Storage Diagnosis archive and the staging folder
 	rm -rf "$(BUILD_DIR)/$(APP_ID)"
 	rm -f "$(BUILD_DIR)/$(APP_ID)-"*.tar.gz
-
-image: ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
-	podman build --file podman/Containerfile --tag $(IMAGE_NAME) .
-	@echo "Built $(IMAGE_NAME)"
 
 pod-build: image ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
 
@@ -74,7 +83,7 @@ pod-up: image ## Start the local Nextcloud pod
 			--env NEXTCLOUD_ADMIN_USER=$(NEXTCLOUD_ADMIN_USER) \
 			--env NEXTCLOUD_ADMIN_PASSWORD=$(NEXTCLOUD_ADMIN_PASSWORD) \
 			--env NEXTCLOUD_TRUSTED_DOMAINS=localhost \
-			$(IMAGE_NAME); \
+			$(LOCAL_IMAGE); \
 	fi
 	@$(MAKE) pod-status
 
@@ -206,12 +215,3 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 
 diagnosis-run: pod-status ## Run Secure Storage Diagnosis on the local pod
 	podman exec -u www-data --env SCANNER_TOKEN $(CONTAINER_NAME) php occ $(APP_ID):run --user=$(NEXTCLOUD_ADMIN_USER) $(if $(SCANNER_URL),--scanner-url=$(SCANNER_URL),)
-
-# r-review names make ci-log. r-github-pipeline is not installed, because
-# this repository does not publish through GitHub. check-docs still
-# requires the target to exist.
-# help-group: Delivery
-.PHONY: ci-log
-ci-log: ## Fail because this repository has no GitHub pipeline
-	@printf '%s\n' "ci-log: r-github-pipeline is not installed. This repository does not publish through GitHub." >&2
-	@exit 1

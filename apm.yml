@@ -5,7 +5,7 @@ targets:
 dependencies:
   apm:
     - git: rbe/ralfskills
-      ref: v0.45.0
+      ref: v0.52.0
       skills:
         - r-plan
         - r-develop
@@ -14,12 +14,14 @@ dependencies:
         - r-record
         - r-project-report
         - r-project-setup
+        - r-github-pipeline
         - r-onboard
         - r-system-state-report
         - r-board-merge-report
         - r-board-merge
         - r-skills-review
         - r-component-upgrade
+        - r-upgrade-all
         - r-adoption-report
         - r-token-cost-report
         - r-shell

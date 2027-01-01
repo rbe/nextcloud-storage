@@ -82,6 +82,10 @@ if podman exec -u www-data "$CONTAINER_NAME" php occ config:app:get "$APP_ID" in
   printf '%s\n' "run-integration: diagnosis-remove left installed_version in place" >&2
   exit 1
 fi
+if podman exec -u www-data "$CONTAINER_NAME" php occ config:app:get "$APP_ID" last_report >/dev/null 2>&1; then
+  printf '%s\n' "run-integration: diagnosis-remove left last_report in place" >&2
+  exit 1
+fi
 enabled_value=$(podman exec -u www-data "$CONTAINER_NAME" php occ config:app:get "$APP_ID" enabled 2>/dev/null || true)
 if [ "$enabled_value" = "yes" ]; then
   printf '%s\n' "run-integration: diagnosis-remove left the admin install record enabled" >&2

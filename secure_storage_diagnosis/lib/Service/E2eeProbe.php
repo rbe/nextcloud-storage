@@ -24,9 +24,66 @@ class E2eeProbe {
     }
 
     /**
+     * App state only. Opening the settings page uses this and does not walk user folders.
+     *
+     * @return array<string, mixed>
+     */
+    public function readState(): array {
+        $state = $this->appState();
+        return $state + [
+            'users_scanned' => 0,
+            'folder_locations' => [],
+            'folder_count' => 0,
+            'scan_truncated_for_users' => [],
+            'scan_failed_for_users' => [],
+            'scan_complete' => false,
+            'scan_ran' => false,
+            'note' => 'Folder locations are collected when diagnosis runs, not when the settings page opens. Disabled is not the same as absent: Nextcloud 34 getInstalledApps() lists enabled apps only.',
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function run(): array {
+        $state = $this->appState();
+
+        $folders = [];
+        $usersScanned = 0;
+        $truncatedUsers = [];
+        $failedUsers = [];
+        $this->userManager->callForAllUsers(function (IUser $user) use (&$folders, &$usersScanned, &$truncatedUsers, &$failedUsers): void {
+            $usersScanned++;
+            $scan = $this->scanUserFolders($user->getUID());
+            foreach ($scan['folders'] as $folder) {
+                $folders[] = $folder;
+            }
+            if ($scan['failed']) {
+                $failedUsers[] = $user->getUID();
+            }
+            if ($scan['truncated']) {
+                $truncatedUsers[] = $user->getUID();
+            }
+        });
+
+        $scanComplete = $failedUsers === [] && $truncatedUsers === [];
+
+        return $state + [
+            'users_scanned' => $usersScanned,
+            'folder_locations' => $folders,
+            'folder_count' => count($folders),
+            'scan_truncated_for_users' => $truncatedUsers,
+            'scan_failed_for_users' => $failedUsers,
+            'scan_complete' => $scanComplete,
+            'scan_ran' => true,
+            'note' => 'Folder locations are folders whose public Files API isEncrypted() flag is set. For a folder that flag means End-to-End Encryption. Server-side encryption is a separate file flag and is not listed here. An incomplete or failed scan is unknown, not proof that no encrypted folder exists. Disabled is not the same as absent: Nextcloud 34 getInstalledApps() lists enabled apps only.',
+        ];
+    }
+
+    /**
+     * @return array{app_id: string, installed: bool, enabled: bool, state: string, version: mixed}
+     */
+    private function appState(): array {
         $installedVersions = [];
         try {
             $installedVersions = $this->appManager->getAppInstalledVersions(false);
@@ -51,39 +108,12 @@ class E2eeProbe {
             $state = 'disabled';
         }
 
-        $folders = [];
-        $usersScanned = 0;
-        $truncatedUsers = [];
-        $failedUsers = [];
-        $this->userManager->callForAllUsers(function (IUser $user) use (&$folders, &$usersScanned, &$truncatedUsers, &$failedUsers): void {
-            $usersScanned++;
-            $scan = $this->scanUserFolders($user->getUID());
-            foreach ($scan['folders'] as $folder) {
-                $folders[] = $folder;
-            }
-            if ($scan['failed']) {
-                $failedUsers[] = $user->getUID();
-            }
-            if ($scan['truncated']) {
-                $truncatedUsers[] = $user->getUID();
-            }
-        });
-
-        $scanComplete = $failedUsers === [] && $truncatedUsers === [];
-
         return [
             'app_id' => self::APP_ID,
             'installed' => $installed,
             'enabled' => $enabledForAnyone,
             'state' => $state,
             'version' => $version,
-            'users_scanned' => $usersScanned,
-            'folder_locations' => $folders,
-            'folder_count' => count($folders),
-            'scan_truncated_for_users' => $truncatedUsers,
-            'scan_failed_for_users' => $failedUsers,
-            'scan_complete' => $scanComplete,
-            'note' => 'Folder locations are folders whose public Files API isEncrypted() flag is set. For a folder that flag means End-to-End Encryption. Server-side encryption is a separate file flag and is not listed here. An incomplete or failed scan is unknown, not proof that no encrypted folder exists. Disabled is not the same as absent: Nextcloud 34 getInstalledApps() lists enabled apps only.',
         ];
     }
 

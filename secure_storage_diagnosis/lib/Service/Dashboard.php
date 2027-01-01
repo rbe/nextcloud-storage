@@ -89,6 +89,22 @@ class Dashboard {
             'file_id_replace' => $checks['file_id_replace'] ?? null,
         ];
         $systemStatus = is_array($dashboard['system_status']) ? $dashboard['system_status'] : [];
+        $e2ee = is_array($checks['e2ee'] ?? null) ? $checks['e2ee'] : [];
+        if ($e2ee !== []) {
+            $systemStatus['e2ee'] = [
+                'installed' => $e2ee['installed'] ?? false,
+                'enabled' => $e2ee['enabled'] ?? false,
+                'state' => $e2ee['state'] ?? 'unknown',
+                'version' => $e2ee['version'] ?? null,
+                'folder_count' => $e2ee['folder_count'] ?? 0,
+                'folder_locations' => $e2ee['folder_locations'] ?? [],
+                'scan_complete' => ($e2ee['scan_complete'] ?? false) === true,
+                'scan_ran' => ($e2ee['scan_ran'] ?? false) === true,
+                'scan_truncated_for_users' => $e2ee['scan_truncated_for_users'] ?? [],
+                'scan_failed_for_users' => $e2ee['scan_failed_for_users'] ?? [],
+            ];
+            $dashboard['system_status'] = $systemStatus;
+        }
         $dashboard['storage_app_evaluation'] = $this->storageAppEvaluation->evaluate(
             $systemStatus,
             $instanceUrl,
@@ -104,7 +120,7 @@ class Dashboard {
     private function systemStatus(?string $userId): array {
         $nextcloudVersion = implode('.', Util::getVersion());
         $phpVersion = PHP_VERSION;
-        $e2ee = $this->e2eeProbe->run();
+        $e2ee = $this->e2eeProbe->readState();
         $storage = $this->storageProbe->run($userId);
 
         return [
@@ -123,6 +139,7 @@ class Dashboard {
                 'folder_count' => $e2ee['folder_count'] ?? 0,
                 'folder_locations' => $e2ee['folder_locations'] ?? [],
                 'scan_complete' => ($e2ee['scan_complete'] ?? false) === true,
+                'scan_ran' => ($e2ee['scan_ran'] ?? false) === true,
                 'scan_truncated_for_users' => $e2ee['scan_truncated_for_users'] ?? [],
                 'scan_failed_for_users' => $e2ee['scan_failed_for_users'] ?? [],
             ],

@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+// id: ADR-2026-12-27-gnn
+// id: ADR-2026-12-27-kxf
+// id: ADR-2026-12-28-gs8
+// id: ADR-2026-12-27-4w8
+
 require __DIR__ . '/stubs.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/AppInfo/Application.php';
 require dirname(__DIR__, 2) . '/secure_storage_diagnosis/lib/Service/StorageAppEvaluation.php';
@@ -79,6 +84,22 @@ function ranResults(array $extra = []): array {
 $evaluation = new StorageAppEvaluation();
 $instance = ['reached_at' => 'https://cloud.example/', 'reached_over_https' => true];
 
+$notRun = $evaluation->evaluate(
+    snapshotStatus([
+        'installed' => true,
+        'enabled' => true,
+        'state' => 'enabled',
+        'folder_count' => 0,
+        'scan_complete' => false,
+        'scan_ran' => false,
+    ]),
+    $instance,
+    ranResults(),
+);
+$row = requirement($notRun, 'e2ee-folders');
+expect_true(($row['status'] ?? '') === 'unknown', 'E2EE folders stay unknown until diagnosis runs');
+expect_true(str_contains((string)($row['reason'] ?? ''), 'has not run'), 'settings-open E2EE wording says the folder scan has not run');
+
 $incomplete = $evaluation->evaluate(
     snapshotStatus([
         'installed' => true,
@@ -86,6 +107,7 @@ $incomplete = $evaluation->evaluate(
         'state' => 'enabled',
         'folder_count' => 0,
         'scan_complete' => false,
+        'scan_ran' => true,
     ]),
     $instance,
     ranResults(),
@@ -281,7 +303,7 @@ final class FakeUser implements IUser {
     }
 }
 
-final class FakeUserManager implements IUserManager {
+class FakeUserManager implements IUserManager {
     public function __construct(private array $uids) {
     }
 
@@ -346,6 +368,26 @@ $disabledResult = $disabledProbe->run();
 expect_true($disabledResult['installed'] === true, 'disabled E2EE app is still installed');
 expect_true($disabledResult['enabled'] === false, 'disabled E2EE app is not enabled');
 expect_true($disabledResult['state'] === 'disabled', 'disabled E2EE state is disabled');
+expect_true($disabledResult['scan_ran'] === true, 'a diagnosis run records that the E2EE folder scan ran');
+
+$countingUsers = new class(['admin']) extends FakeUserManager {
+    public int $calls = 0;
+
+    public function callForAllUsers(callable $callback): void {
+        $this->calls++;
+        parent::callForAllUsers($callback);
+    }
+};
+$settingsOpenProbe = new E2eeProbe(
+    new FakeAppManager(['end_to_end_encryption' => '2.7.0'], true),
+    new FakeRootFolder(['admin' => new FakeFolder('admin')]),
+    $countingUsers,
+);
+$settingsOpen = $settingsOpenProbe->readState();
+expect_true($countingUsers->calls === 0, 'opening settings reads E2EE app state without walking user folders');
+expect_true($settingsOpen['state'] === 'enabled', 'settings open still reports enabled E2EE');
+expect_true($settingsOpen['scan_ran'] === false, 'settings open does not claim that the folder scan ran');
+expect_true($settingsOpen['scan_complete'] === false, 'settings open leaves the folder scan incomplete');
 
 $absentProbe = new E2eeProbe(
     new FakeAppManager([], false),
@@ -406,6 +448,10 @@ final class FakeConfig implements IConfig {
     public function setAppValue(string $app, string $key, string $value): void {
         $this->appValues[$app . '/' . $key] = $value;
     }
+
+    public function deleteAppValue(string $app, string $key): void {
+        unset($this->appValues[$app . '/' . $key]);
+    }
 }
 
 final class FakeResponse implements IResponse {
@@ -429,7 +475,7 @@ final class FakeClient implements IClient {
     }
 
     public function get(string $url, array $options = []) {
-        $this->calls[] = ['url' => $url, 'headers' => $options['headers'] ?? []];
+        $this->calls[] = ['url' => $url, 'headers' => $options['headers'] ?? [], 'allow_redirects' => $options['allow_redirects'] ?? null];
         $status = $this->statusByUrl[$url] ?? 200;
         $body = str_contains($url, 'ipify') ? '{"ip":"203.0.113.10"}' : '';
         return new FakeResponse($status, $body);
@@ -476,6 +522,36 @@ $scan4xx = $outbound4xx->run('https://scanner.example/', $exampleToken);
 expect_true(($scan4xx['outbound_https_443']['scanner_probe']['reached'] ?? false) === true, 'HTTP 404 counts as connectivity');
 expect_true(($scan4xx['outbound_https_443']['scanner_probe']['ready'] ?? true) === false, 'HTTP 404 is not scanner readiness');
 
+$localUrlClient = new FakeClient([
+    'https://example.com/' => 200,
+    'http://example.com/' => 200,
+    'https://example.com:8443/' => 200,
+    'https://api.ipify.org?format=json' => 200,
+]);
+$localUrlProbe = new OutboundProbe(new FakeClientService($localUrlClient), new FakeConfig());
+$scanLocal = $localUrlProbe->run('https://127.0.0.1/', $exampleToken);
+expect_true(($scanLocal['outbound_https_443']['scanner_probe']['reached'] ?? true) === false, 'loopback scanner URL is not reached');
+expect_true(($scanLocal['outbound_https_443']['scanner_probe']['error'] ?? '') === 'Scanner URL host is not a public address.', 'loopback scanner URL is rejected');
+$localRequested = false;
+foreach ($localUrlClient->calls as $call) {
+    if (($call['url'] ?? '') === 'https://127.0.0.1/') {
+        $localRequested = true;
+    }
+}
+expect_true($localRequested === false, 'loopback scanner URL sends no request');
+
+$userinfoProbe = new OutboundProbe(
+    new FakeClientService(new FakeClient([
+        'https://example.com/' => 200,
+        'http://example.com/' => 200,
+        'https://example.com:8443/' => 200,
+        'https://api.ipify.org?format=json' => 200,
+    ])),
+    new FakeConfig(),
+);
+$scanUserinfo = $userinfoProbe->run('https://user:pass@scanner.example/', $exampleToken);
+expect_true(($scanUserinfo['outbound_https_443']['scanner_probe']['error'] ?? '') === 'Scanner URL must not contain userinfo.', 'scanner URL with userinfo is rejected');
+
 $missingTokenProbe = new OutboundProbe(
     new FakeClientService(new FakeClient([
         'https://example.com/' => 200,
@@ -512,6 +588,7 @@ foreach ($okClient->calls as $call) {
 }
 expect_true(is_array($scannerCall), 'authenticated scanner probe sends a request');
 expect_true(($scannerCall['headers']['Authorization'] ?? '') === 'Bearer ' . $exampleToken, 'scanner probe sends a bearer token');
+expect_true(($scannerCall['allow_redirects'] ?? true) === false, 'scanner probe does not follow redirects');
 expect_true(!str_contains(json_encode($scanOk), $exampleToken), 'successful scanner report does not contain the token');
 
 $export = new ReportExport();
@@ -561,6 +638,8 @@ $lastReport->save($export->withoutSecrets($dirtyReport));
 $stored = $lastReport->read();
 expect_true(is_array($stored), 'a diagnosis run stores the last report');
 expect_true(!str_contains((string)json_encode($stored), $exampleToken), 'the stored report does not contain the scanner bearer token');
+$lastReport->clear();
+expect_true($lastReport->read() === null, 'clearing the last report removes the stored diagnosis report');
 
 final class FakeFactsAppManager implements IAppManager {
     public function __construct(

@@ -172,6 +172,17 @@ class StorageAppEvaluation {
         $state = (string)($e2ee['state'] ?? ($enabled ? 'enabled' : ($installed ? 'disabled' : 'absent')));
         $folderCount = (int)($e2ee['folder_count'] ?? 0);
         $scanComplete = ($e2ee['scan_complete'] ?? false) === true;
+        $scanRan = ($e2ee['scan_ran'] ?? $scanComplete) === true;
+        if (!$scanRan) {
+            return $this->row(
+                'e2ee-folders',
+                'Native End-to-End Encryption folders',
+                'ADR-2026-12-27-4w8',
+                'unknown',
+                'The End-to-End Encryption folder scan has not run. Folder locations are unknown until diagnosis runs.',
+                'Run diagnosis to record End-to-End Encryption folder locations.',
+            );
+        }
         if (!$scanComplete) {
             return $this->row(
                 'e2ee-folders',

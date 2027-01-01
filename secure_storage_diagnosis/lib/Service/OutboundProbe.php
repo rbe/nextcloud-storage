@@ -11,6 +11,7 @@ class OutboundProbe {
     private const TIMEOUT_SECONDS = 10;
     private const ADDRESS_SAMPLES = 3;
     private const MAX_TOKEN_LENGTH = 2048;
+    private const MAX_SCANNER_URL_LENGTH = 2048;
     private const HTTPS_443_URL = 'https://example.com/';
     private const HTTP_80_URL = 'http://example.com/';
     private const HTTPS_8443_URL = 'https://example.com:8443/';
@@ -110,7 +111,7 @@ class OutboundProbe {
 
         $result = $this->request('scanner_https_443', $scannerUrl, [
             'Authorization' => 'Bearer ' . $scannerToken,
-        ], $scannerToken);
+        ], $scannerToken, false);
         $status = isset($result['status']) && is_int($result['status']) ? $result['status'] : null;
         $result['configured'] = true;
         $result['url'] = $scannerUrl;
@@ -121,9 +122,15 @@ class OutboundProbe {
     }
 
     private function validateScannerUrl(string $url): ?string {
+        if (strlen($url) > self::MAX_SCANNER_URL_LENGTH) {
+            return 'Scanner URL is too long.';
+        }
         $parts = parse_url($url);
         if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
             return 'Scanner URL must be an absolute HTTPS URL.';
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return 'Scanner URL must not contain userinfo.';
         }
         if (strtolower($parts['scheme']) !== 'https') {
             return 'Scanner URL must use HTTPS.';
@@ -132,7 +139,34 @@ class OutboundProbe {
         if ((int)$port !== 443) {
             return 'Scanner URL must use port 443.';
         }
+        if ($this->isBlockedScannerHost((string)$parts['host'])) {
+            return 'Scanner URL host is not a public address.';
+        }
         return null;
+    }
+
+    private function isBlockedScannerHost(string $host): bool {
+        $normalized = strtolower(trim($host, '[]'));
+        if ($normalized === '' || $normalized === 'localhost' || str_ends_with($normalized, '.localhost')) {
+            return true;
+        }
+        if (filter_var($normalized, FILTER_VALIDATE_IP)) {
+            return $this->isBlockedScannerIp($normalized);
+        }
+        $resolved = gethostbynamel($normalized);
+        if (!is_array($resolved)) {
+            return false;
+        }
+        foreach ($resolved as $ip) {
+            if ($this->isBlockedScannerIp($ip)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isBlockedScannerIp(string $ip): bool {
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
     }
 
     private function validateScannerToken(string $token): ?string {
@@ -188,7 +222,7 @@ class OutboundProbe {
      * @param array<string, string> $extraHeaders
      * @return array<string, mixed>
      */
-    private function request(string $name, string $url, array $extraHeaders = [], ?string $secret = null): array {
+    private function request(string $name, string $url, array $extraHeaders = [], ?string $secret = null, bool $followRedirects = true): array {
         $client = $this->clientService->newClient();
         $started = microtime(true);
         $headers = [
@@ -203,10 +237,10 @@ class OutboundProbe {
                 'timeout' => self::TIMEOUT_SECONDS,
                 'connect_timeout' => self::TIMEOUT_SECONDS,
                 'http_errors' => false,
-                'allow_redirects' => [
+                'allow_redirects' => $followRedirects ? [
                     'max' => 3,
                     'protocols' => str_starts_with($url, 'https://') ? ['https'] : ['http', 'https'],
-                ],
+                ] : false,
                 'headers' => $headers,
             ]);
             $status = $response->getStatusCode();

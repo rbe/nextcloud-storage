@@ -18,8 +18,8 @@ Administration settings → Secure Storage Diagnosis shows:
 
 From inside the instance, as an administrator:
 
-- Outbound HTTPS on port 443, including an optional scanner URL. The scanner probe authenticates with a bearer token. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. A probe is not a scan. The token is not logged or shown.
-- Whether the End-to-End Encryption app is absent, installed and disabled, or enabled, and E2EE folder locations from the public Files API `isEncrypted()` flag on folders. An incomplete or failed folder scan is unknown.
+- Outbound HTTPS on port 443, including an optional scanner URL. The scanner URL must be HTTPS on port 443, with no userinfo, at most 2048 characters, and a host that is not loopback, link-local, or private. The scanner probe does not follow redirects. The scanner probe authenticates with a bearer token. HTTP 2xx counts as readiness. HTTP 4xx counts as connectivity only. A probe is not a scan. The token is not logged or shown.
+- Whether the End-to-End Encryption app is absent, installed and disabled, or enabled. Opening the settings page reads that app state. E2EE folder locations from the public Files API `isEncrypted()` flag on folders are collected when diagnosis runs. An incomplete or failed folder scan is unknown.
 - Primary storage type as far as public APIs can show it: object-store system config, home storage id, mount type, and mount provider.
 - Outbound filtering as far as requests from the instance can show it: HTTPS 443, HTTP 80, and HTTPS 8443.
 - Outbound-address stability as far as repeated requests during one run can show it.
@@ -29,6 +29,8 @@ From inside the instance, as an administrator:
 A generic HTTPS 443 probe does not prove the route to the user scanner. Long-term outbound-address stability is not proven by one run. Public APIs do not name the host disk or the provider product.
 
 ## Run
+
+The plugin does no diagnosis work until Administration settings → Secure Storage Diagnosis is opened, a diagnosis route is called, or the OCC command runs. Opening that page shows cheap system status. It does not walk user folders and does not send outbound probes.
 
 Administration settings → Secure Storage Diagnosis → Run diagnosis.
 
@@ -64,9 +66,12 @@ To clear the leftover record by hand inside the instance:
 php occ app:remove secure_storage_diagnosis
 php occ config:app:delete secure_storage_diagnosis installed_version
 php occ config:app:delete secure_storage_diagnosis enabled
+php occ config:app:delete secure_storage_diagnosis last_report
 ```
 
-If `app:remove` cannot run because the files are gone, run the two `config:app:delete` commands. Then confirm that `php occ config:app:get secure_storage_diagnosis installed_version` fails and that admin no longer lists the app.
+If `app:remove` cannot run because the files are gone, run the three `config:app:delete` commands. Then confirm that `php occ config:app:get secure_storage_diagnosis installed_version` fails, that `php occ config:app:get secure_storage_diagnosis last_report` fails, and that admin no longer lists the app.
+
+Nextcloud runs uninstall repair steps when the app is disabled and when it is removed. Disable and remove both clear the stored last report.
 
 ## Limits
 

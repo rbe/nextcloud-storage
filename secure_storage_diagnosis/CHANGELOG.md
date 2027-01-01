@@ -12,6 +12,9 @@ All notable changes to Secure Storage Diagnosis are in this file. The format fol
 ### Changed
 
 - The dashboard keeps system status, Secure Storage suitability, and test results, including the instance URL and the HTTPS check
+- Opening the settings page reads End-to-End Encryption app state and does not walk user folders
+- The scanner URL must be a public HTTPS host on port 443, and the scanner probe does not follow redirects
+- Disable and remove clear the stored last report
 
 ## 0.3.0 – 2026-12-28
 

@@ -56,6 +56,8 @@ namespace OCP {
         public function getAppValue(string $app, string $key, string $default = ''): string;
 
         public function setAppValue(string $app, string $key, string $value): void;
+
+        public function deleteAppValue(string $app, string $key): void;
     }
 }
 

@@ -6,6 +6,7 @@
 # id: ADR-2026-12-27-kxf
 # id: ADR-2026-12-28-gs8
 # id: ADR-2026-12-28-nu4
+# id: ADR-2026-12-27-4w8
 
 @test "the repository check script accepts the pinned Secure Storage Diagnosis facts" {
   bash ./scripts/check-repository.sh
@@ -68,9 +69,13 @@
   grep -F 'php occ app:remove secure_storage_diagnosis' Makefile
   grep -F 'php occ config:app:delete secure_storage_diagnosis installed_version' Makefile
   grep -F 'php occ config:app:delete secure_storage_diagnosis enabled' Makefile
+  grep -F 'php occ config:app:delete $(APP_ID) last_report' Makefile
+  grep -F 'Secure Storage Diagnosis last_report is still present' Makefile
   grep -F 'php occ app:remove secure_storage_diagnosis' secure_storage_diagnosis/README.md
   grep -F 'php occ config:app:delete secure_storage_diagnosis installed_version' secure_storage_diagnosis/README.md
   grep -F 'php occ config:app:delete secure_storage_diagnosis enabled' secure_storage_diagnosis/README.md
+  grep -F 'php occ config:app:delete secure_storage_diagnosis last_report' secure_storage_diagnosis/README.md
+  grep -F 'OCA\SecureStorageDiagnosis\Migration\ClearLastReport' secure_storage_diagnosis/appinfo/info.xml
 }
 
 @test "the Secure Storage Diagnosis dashboard names system status, suitability, and test results" {
@@ -198,9 +203,17 @@
   grep -F 'type="password"' secure_storage_diagnosis/templates/admin.php
   grep -F 'SCANNER_TOKEN' Makefile
   grep -F 'HTTP 4xx counts as connectivity only' secure_storage_diagnosis/lib/Service/OutboundProbe.php
+  grep -F 'Scanner URL host is not a public address.' secure_storage_diagnosis/lib/Service/OutboundProbe.php
+  grep -F 'Scanner URL must not contain userinfo.' secure_storage_diagnosis/lib/Service/OutboundProbe.php
   if grep -F 'example-scanner-token' secure_storage_diagnosis/lib/Service/OutboundProbe.php; then
     return 1
   fi
+}
+
+@test "opening the diagnosis settings page does not walk user folders" {
+  grep -F 'function readState()' secure_storage_diagnosis/lib/Service/E2eeProbe.php
+  grep -F '$this->e2eeProbe->readState()' secure_storage_diagnosis/lib/Service/Dashboard.php
+  grep -F 'Folder locations are collected when diagnosis runs, not when the settings page opens.' secure_storage_diagnosis/lib/Service/E2eeProbe.php
 }
 
 @test "the integration check looks for a scan phrase that the default OCC report contains" {

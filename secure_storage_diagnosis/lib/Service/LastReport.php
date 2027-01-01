@@ -43,4 +43,8 @@ class LastReport {
 
         return is_array($decoded) ? $decoded : null;
     }
+
+    public function clear(): void {
+        $this->config->deleteAppValue(Application::APP_ID, self::KEY);
+    }
 }

@@ -167,6 +167,7 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 	@#   php occ app:remove secure_storage_diagnosis
 	@#   php occ config:app:delete secure_storage_diagnosis installed_version
 	@#   php occ config:app:delete secure_storage_diagnosis enabled
+	@#   php occ config:app:delete secure_storage_diagnosis last_report
 	@listed=$$(podman exec -u www-data $(CONTAINER_NAME) php occ app:list); \
 	if printf '%s\n' "$$listed" | grep -F "$(APP_ID)" >/dev/null; then \
 		enabled=$$(podman exec -u www-data $(CONTAINER_NAME) php occ app:list --enabled); \
@@ -179,6 +180,7 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 	fi
 	podman exec -u www-data $(CONTAINER_NAME) php occ config:app:delete $(APP_ID) installed_version
 	podman exec -u www-data $(CONTAINER_NAME) php occ config:app:delete $(APP_ID) enabled
+	podman exec -u www-data $(CONTAINER_NAME) php occ config:app:delete $(APP_ID) last_report
 	podman exec $(CONTAINER_NAME) rm -rf /var/www/html/custom_apps/$(APP_ID)
 	@if podman exec -u www-data $(CONTAINER_NAME) php occ app:list | grep -F "$(APP_ID)" >/dev/null; then \
 		echo "Secure Storage Diagnosis is still installed" >&2; \
@@ -195,6 +197,10 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 	@enabled_value=$$(podman exec -u www-data $(CONTAINER_NAME) php occ config:app:get $(APP_ID) enabled 2>/dev/null || true); \
 	if [ "$$enabled_value" = "yes" ]; then \
 		echo "Secure Storage Diagnosis admin install record is still enabled" >&2; \
+		exit 1; \
+	fi
+	@if podman exec -u www-data $(CONTAINER_NAME) php occ config:app:get $(APP_ID) last_report >/dev/null 2>&1; then \
+		echo "Secure Storage Diagnosis last_report is still present" >&2; \
 		exit 1; \
 	fi
 

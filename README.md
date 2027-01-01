@@ -2,7 +2,7 @@
 
 This repository holds Nextcloud apps for Secure Storage.
 
-Make is the interface. Run `make help` for the targets.
+Make is the interface. Run `make help` for the topics, and `make help TOPIC=project` for the targets of this project.
 
 Secure Storage Diagnosis is part of Secure Storage. It is the admin diagnosis app in `secure_storage_diagnosis/`. It is released and maintained. The storage app that speaks the signed protocol is not in this repository yet.
 

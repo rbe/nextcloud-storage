@@ -1,0 +1,9 @@
+# The tool image of the tests: bats, kcov, PHP, and xmllint. The bats tests
+# run PHP, xmllint, and make, so one image holds them all. tool-image.mk of
+# r-project-setup builds it. Ubuntu 26.04 ships PHP 8.5, as the pinned
+# Nextcloud does.
+FROM docker.io/library/ubuntu:26.04
+RUN apt-get update > /dev/null \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    bats kcov libxml2-utils make php-cli > /dev/null \
+  && rm -rf /var/lib/apt/lists/*

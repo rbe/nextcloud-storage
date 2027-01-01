@@ -30,7 +30,7 @@
 }
 
 @test "make help lists diagnosis-disable and diagnosis-remove" {
-  make --no-print-directory help >"$BATS_TEST_TMPDIR/help"
+  make --no-print-directory help TOPIC=project >"$BATS_TEST_TMPDIR/help"
   grep -F 'diagnosis-disable' "$BATS_TEST_TMPDIR/help"
   grep -F 'diagnosis-remove' "$BATS_TEST_TMPDIR/help"
   grep -F 'Disable Secure Storage Diagnosis on the local pod' "$BATS_TEST_TMPDIR/help"
@@ -38,7 +38,7 @@
 }
 
 @test "make help lists the local App Store certificate, register, and sign targets" {
-  make --no-print-directory help >"$BATS_TEST_TMPDIR/help"
+  make --no-print-directory help TOPIC=project >"$BATS_TEST_TMPDIR/help"
   grep -F 'diagnosis-certificate' "$BATS_TEST_TMPDIR/help"
   grep -F 'diagnosis-register' "$BATS_TEST_TMPDIR/help"
   grep -F 'diagnosis-sign' "$BATS_TEST_TMPDIR/help"

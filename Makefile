@@ -1,3 +1,4 @@
+OWNER = rbe
 APP_ID := secure_storage_diagnosis
 APP_SRC := $(APP_ID)
 BUILD_DIR := build

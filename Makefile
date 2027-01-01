@@ -14,6 +14,11 @@ LOCAL_IMAGE ?= localhost/nextcloud-storage-local:34.0.6
 HOST_PORT ?= 8081
 NEXTCLOUD_ADMIN_USER ?= admin
 NEXTCLOUD_ADMIN_PASSWORD ?= adminadmin
+CERT_DIR ?= $(HOME)/.nextcloud/certificates
+APP_KEY := $(CERT_DIR)/$(APP_ID).key
+APP_CSR := $(CERT_DIR)/$(APP_ID).csr
+APP_CRT := $(CERT_DIR)/$(APP_ID).crt
+SIGNED_ARCHIVE := $(BUILD_DIR)/$(APP_ID)-$(VERSION)-signed.tar.gz
 
 SHELL_FILES = scripts/check-repository.sh scripts/check-manifest.sh scripts/run-integration.sh scripts/test-file-id.sh
 SHELL_TESTS = tests
@@ -51,20 +56,21 @@ FORMAT_FIX_CMD = $(SHFMT) -w $(SHELL_FILES) $(SHELL_TESTS)
 LINT_CMD = $(SHELLCHECK) -x $(SHELL_FILES)
 COVERAGE_CMD = $(SHELL_COVERAGE)
 TEST_CHANGED_RUNNER = $(BATS)
-HOST_TARGETS = pod-status
+HOST_TARGETS = pod-status diagnosis-certificate diagnosis-register diagnosis-sign
 
 include .claude/skills/r-github-pipeline/sdlc.mk
 include .claude/skills/r-shell/shell.mk
 
 # help-group: Project
 
-.PHONY: dist clean pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable diagnosis-disable diagnosis-remove diagnosis-run
+.PHONY: dist clean pod-build pod-up pod-start pod-down pod-stop pod-restart pod-status diagnosis-install diagnosis-enable diagnosis-disable diagnosis-remove diagnosis-run diagnosis-certificate diagnosis-register diagnosis-sign
 
 dist: build ## Build the installable Secure Storage Diagnosis archive
 
 clean: ## Remove every Secure Storage Diagnosis archive and the staging folder
 	rm -rf "$(BUILD_DIR)/$(APP_ID)"
 	rm -f "$(BUILD_DIR)/$(APP_ID)-"*.tar.gz
+	rm -f "$(BUILD_DIR)/$(APP_ID).signature.b64"
 
 pod-build: image ## Build the local Nextcloud image pinned to 34.0.6 and PHP 8.5.13
 
@@ -216,3 +222,66 @@ diagnosis-remove: pod-status ## Remove Secure Storage Diagnosis from the local p
 
 diagnosis-run: pod-status ## Run Secure Storage Diagnosis on the local pod
 	podman exec -u www-data --env SCANNER_TOKEN $(CONTAINER_NAME) php occ $(APP_ID):run --user=$(NEXTCLOUD_ADMIN_USER) $(if $(SCANNER_URL),--scanner-url=$(SCANNER_URL),)
+
+diagnosis-certificate: ## Host: Create the App Store key and CSR in CERT_DIR
+	@if ! command -v openssl >/dev/null 2>&1; then \
+		echo "openssl is required to create the App Store key and CSR" >&2; \
+		exit 1; \
+	fi
+	@mkdir -p "$(CERT_DIR)"
+	@if [ -f "$(APP_KEY)" ]; then \
+		echo "Refusing to overwrite existing key $(APP_KEY)" >&2; \
+		exit 1; \
+	fi
+	openssl req -nodes -newkey rsa:4096 -keyout "$(APP_KEY)" -out "$(APP_CSR)" -subj "/CN=$(APP_ID)"
+	@chmod 600 "$(APP_KEY)"
+	@echo "Wrote $(APP_KEY) and $(APP_CSR)"
+	@echo "Keep the key secret. Submit the CSR yourself. An AI tool must not add the certificate Signed-off-by line."
+
+diagnosis-register: ## Host: Print the App Store registration signature for the app id
+	@if ! command -v openssl >/dev/null 2>&1; then \
+		echo "openssl is required to sign the app id" >&2; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(APP_KEY)" ]; then \
+		echo "Missing key $(APP_KEY). Run make diagnosis-certificate first." >&2; \
+		exit 1; \
+	fi
+	@printf '%s' "$(APP_ID)" | openssl dgst -sha512 -sign "$(APP_KEY)" | openssl base64
+	@echo "Register the app on the App Store with this signature and $(APP_CRT). The private key is not uploaded."
+
+diagnosis-sign: pod-status ## Host: Sign the diagnosis app and archive with the local pod occ
+	@if ! command -v openssl >/dev/null 2>&1; then \
+		echo "openssl is required to sign the release archive" >&2; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(APP_KEY)" ]; then \
+		echo "Missing key $(APP_KEY). Run make diagnosis-certificate first." >&2; \
+		exit 1; \
+	fi
+	@if [ ! -f "$(APP_CRT)" ]; then \
+		echo "Missing certificate $(APP_CRT). Wait until Nextcloud issues the certificate." >&2; \
+		exit 1; \
+	fi
+	$(MAKE) dist
+	podman exec $(CONTAINER_NAME) rm -rf /tmp/$(APP_ID) /tmp/$(APP_ID).key /tmp/$(APP_ID).crt
+	podman cp "$(BUILD_DIR)/$(APP_ID)" $(CONTAINER_NAME):/tmp/$(APP_ID)
+	podman cp "$(APP_KEY)" $(CONTAINER_NAME):/tmp/$(APP_ID).key
+	podman cp "$(APP_CRT)" $(CONTAINER_NAME):/tmp/$(APP_ID).crt
+	podman exec $(CONTAINER_NAME) chown -R www-data:www-data /tmp/$(APP_ID) /tmp/$(APP_ID).key /tmp/$(APP_ID).crt
+	podman exec -u www-data $(CONTAINER_NAME) php occ integrity:sign-app \
+		--privateKey=/tmp/$(APP_ID).key \
+		--certificate=/tmp/$(APP_ID).crt \
+		--path=/tmp/$(APP_ID)
+	podman cp $(CONTAINER_NAME):/tmp/$(APP_ID)/appinfo/signature.json "$(BUILD_DIR)/$(APP_ID)/appinfo/signature.json"
+	podman exec $(CONTAINER_NAME) rm -rf /tmp/$(APP_ID) /tmp/$(APP_ID).key /tmp/$(APP_ID).crt
+	@if [ ! -f "$(BUILD_DIR)/$(APP_ID)/appinfo/signature.json" ]; then \
+		echo "Signing did not write appinfo/signature.json" >&2; \
+		exit 1; \
+	fi
+	tar -C "$(BUILD_DIR)" -czf "$(SIGNED_ARCHIVE)" "$(APP_ID)"
+	$(APP_TOOLS) sh ./scripts/check-manifest.sh "$(SIGNED_ARCHIVE)"
+	openssl dgst -sha512 -sign "$(APP_KEY)" "$(SIGNED_ARCHIVE)" | openssl base64 > "$(BUILD_DIR)/$(APP_ID).signature.b64"
+	@echo "Wrote $(SIGNED_ARCHIVE)"
+	@echo "Wrote $(BUILD_DIR)/$(APP_ID).signature.b64"
+	@echo "This repository does not upload the signed archive."

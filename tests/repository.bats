@@ -37,6 +37,23 @@
   grep -F 'Remove Secure Storage Diagnosis from the local pod' "$BATS_TEST_TMPDIR/help"
 }
 
+@test "make help lists the local App Store certificate, register, and sign targets" {
+  make --no-print-directory help >"$BATS_TEST_TMPDIR/help"
+  grep -F 'diagnosis-certificate' "$BATS_TEST_TMPDIR/help"
+  grep -F 'diagnosis-register' "$BATS_TEST_TMPDIR/help"
+  grep -F 'diagnosis-sign' "$BATS_TEST_TMPDIR/help"
+  grep -F 'Host: Create the App Store key and CSR in CERT_DIR' "$BATS_TEST_TMPDIR/help"
+  grep -F 'Host: Print the App Store registration signature for the app id' "$BATS_TEST_TMPDIR/help"
+  grep -F 'Host: Sign the diagnosis app and archive with the local pod occ' "$BATS_TEST_TMPDIR/help"
+  grep -F 'CERT_DIR ?= $(HOME)/.nextcloud/certificates' Makefile
+  grep -F 'openssl req -nodes -newkey rsa:4096' Makefile
+  grep -F 'integrity:sign-app' Makefile
+  grep -F 'Refusing to overwrite existing key' Makefile
+  if grep -F 'secure_storage_diagnosis.key' Makefile; then
+    return 1
+  fi
+}
+
 @test "diagnosis-disable disables Secure Storage Diagnosis on the local pod" {
   grep -F 'diagnosis-disable: pod-status' Makefile
   grep -F 'php occ app:disable $(APP_ID)' Makefile
@@ -303,6 +320,8 @@
   mkdir -p build/secure_storage_diagnosis build/coverage build/logs build/host-tools
   printf 'old\n' >build/secure_storage_diagnosis-0.0.0.tar.gz
   printf 'current\n' >"build/secure_storage_diagnosis-${version}.tar.gz"
+  printf 'signed\n' >"build/secure_storage_diagnosis-${version}-signed.tar.gz"
+  printf 'sig\n' >build/secure_storage_diagnosis.signature.b64
   printf 'keep\n' >build/gates.ok
   printf 'keep\n' >build/coverage/keep
   printf 'keep\n' >build/logs/keep
@@ -310,6 +329,8 @@
   make --no-print-directory clean
   [ ! -e build/secure_storage_diagnosis-0.0.0.tar.gz ]
   [ ! -e "build/secure_storage_diagnosis-${version}.tar.gz" ]
+  [ ! -e "build/secure_storage_diagnosis-${version}-signed.tar.gz" ]
+  [ ! -e build/secure_storage_diagnosis.signature.b64 ]
   [ ! -e build/secure_storage_diagnosis ]
   [ -e build/gates.ok ]
   [ -e build/coverage/keep ]

@@ -28,4 +28,18 @@ The project installs the same common skills as the other projects, CI tags its v
 
 ## Review
 
-Not invoked yet.
+- `make gates` passed on this machine: editorconfig, format, lint, test, integration, and coverage. Skipped tests: 0 in `test`, unknown in `integration`.
+- `make links-check` and `make ids` passed.
+- security: no secret, no new input, and no new command in the diff.
+- privacy: no personal data in the diff.
+- ux-ui-design: does not apply, no screen changed.
+- api-design: does not apply, no route and no export changed.
+- observability: does not apply, no program text changed.
+- performance: does not apply, no data is read.
+- finding, fixed: `docs/pipeline-rules.md` did not name every file that holds the version, and `CLAUDE.md` did not name the version tag. The agent `r-reviewer` found them.
+- left alone: the app has the version 0.4.0 since 2026-12-29, and its code changed after that day.
+- plan: proven: the common skills are installed, `make apm` wrote them and `git status` shows the three new and the two removed folders.
+- plan: proven: CI tags the version, `make -n release-tag` prints the recipe that pushes the tag.
+- plan: proven: a difference between `apm.yml` and the expected version fails, `sh scripts/check-repository.sh` ended with 1 for version 0.4.1.
+- plan: proven: the port stands as a divergence in `docs/pipeline-rules.md`.
+- regression: none, this change fixes no fault.

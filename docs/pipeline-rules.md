@@ -14,7 +14,7 @@ The rules of the pipeline stand once, in the skills `r-project-setup` (the Make 
 
 In CI, `make integration` checks the archive and runs the file-id test in a new Nextcloud container. The check of the local pod does not run there, because CI has no such pod.
 
-`TAG_VERSION_FILE` names `apm.yml`. After a merge to the default branch that raises the version there, the CI job `release-tag` creates the tag `vX.Y.Z`. The tag starts no workflow. `secure_storage_diagnosis/appinfo/info.xml` holds the version of the app, and `apm.yml` repeats it, because the target `release-tag` reads no XML. So a change raises both files and `scripts/check-repository.sh`, which fails when they differ.
+`TAG_VERSION_FILE` names `apm.yml`. After a merge to the default branch that raises the version there, the CI job `release-tag` creates the tag `vX.Y.Z`. The tag starts no workflow. `secure_storage_diagnosis/appinfo/info.xml` holds the version of the app, and `apm.yml` repeats it, because the target `release-tag` reads no XML. So a new version raises both files, `scripts/check-repository.sh`, `tests/repository.bats`, and the user agent in `secure_storage_diagnosis/lib/Service/OutboundProbe.php`. The script fails when `info.xml` and `apm.yml` differ.
 
 ## Divergences
 

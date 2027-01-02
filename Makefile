@@ -58,6 +58,11 @@ COVERAGE_CMD = $(SHELL_COVERAGE)
 TEST_CHANGED_RUNNER = $(BATS)
 HOST_TARGETS = pod-status diagnosis-certificate diagnosis-register diagnosis-sign
 
+# After a merge that raises the version, the CI job release-tag creates the
+# tag vX.Y.Z. tag.mk reads no XML, so apm.yml repeats the version of
+# appinfo/info.xml. scripts/check-repository.sh compares the two.
+TAG_VERSION_FILE = apm.yml
+
 include .claude/skills/r-github-pipeline/sdlc.mk
 include .claude/skills/r-shell/shell.mk
 

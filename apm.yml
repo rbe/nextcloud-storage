@@ -1,5 +1,5 @@
 name: nextcloud-storage
-version: 0.1.0
+version: 0.4.0
 targets:
   - claude
 dependencies:
@@ -22,9 +22,10 @@ dependencies:
         - r-skills-review
         - r-component-upgrade
         - r-upgrade-all
-        - r-adoption-report
-        - r-token-cost-report
         - r-shell
         - r-security
         - r-privacy
         - r-api-design
+        - r-observability
+        - r-performance
+        - r-ux-ui-design

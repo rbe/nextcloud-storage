@@ -18,6 +18,7 @@ grep -F "'scanner_https_check'" secure_storage_diagnosis/lib/Service/Dashboard.p
 grep -F 'Scanner HTTPS URL' secure_storage_diagnosis/templates/admin.php >/dev/null
 grep -F 'File-id replace' secure_storage_diagnosis/templates/admin.php >/dev/null
 grep -F '<version>0.4.0</version>' secure_storage_diagnosis/appinfo/info.xml >/dev/null
+grep -Fx 'version: 0.4.0' apm.yml >/dev/null
 grep -F 'Download JSON' secure_storage_diagnosis/templates/admin.php >/dev/null
 grep -F 'System facts' secure_storage_diagnosis/templates/admin.php >/dev/null
 grep -F '/export' secure_storage_diagnosis/appinfo/routes.php >/dev/null
